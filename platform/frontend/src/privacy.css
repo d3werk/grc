@@ -1,0 +1,79 @@
+.privacy-navigation { column-gap: .35rem; }
+.privacy-navigation button { font-size: .86rem; padding-inline: .65rem; }
+.privacy-hero {
+  min-height: 150px;
+  background: linear-gradient(110deg, #eaf3e9, var(--surface) 56%, #e8f4f8);
+}
+.privacy-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.privacy-deadline-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: 0;
+}
+.privacy-deadline-summary div {
+  border: 1px solid var(--border);
+  background: var(--blue-soft);
+  border-radius: 9px;
+  padding: .62rem .72rem;
+}
+.privacy-deadline-summary .privacy-is-overdue { border-color: #efc7c9; background: #fff1f2; }
+.privacy-deadline-summary dt { font-size: .83rem; }
+.privacy-deadline-summary dd {
+  margin: .14rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.privacy-is-overdue { color: #821f2a; }
+.privacy-deadlines, .privacy-status-list { display: grid; padding: 0; margin: 0; list-style: none; }
+.privacy-deadlines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: .7rem;
+  padding: .48rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.privacy-deadlines li:last-child { border-bottom: 0; }
+.privacy-deadlines small, .privacy-status-list small { display: block; color: var(--muted); line-height: 1.45; }
+.privacy-deadline-time { display: grid; gap: .18rem; padding-top: .24rem; font-size: .86rem; text-align: end; }
+.privacy-deadline-time .privacy-is-overdue { color: #821f2a; font-weight: 650; }
+.privacy-progress-summary { display: grid; gap: .36rem; }
+.privacy-progress-summary strong { font-size: 1.35rem; }
+.privacy-progress-summary span { color: var(--muted); }
+.privacy-progress-summary progress { width: 100%; height: .75rem; accent-color: var(--accent); }
+.privacy-status-list { gap: .64rem; }
+.privacy-status-list li { display: grid; gap: .2rem; }
+.privacy-status-bar { display: flex; gap: 2px; height: .52rem; border-radius: 999px; overflow: hidden; }
+.privacy-status-bar span { min-width: 2px; flex-basis: 0; }
+.privacy-status-draft { background: #87988d; }
+.privacy-status-in_review { background: #c8933e; }
+.privacy-status-active { background: #317e62; }
+.privacy-status-completed { background: #496d9d; }
+.privacy-register-group { display: grid; gap: .65rem; }
+.privacy-register-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: .8rem;
+}
+.privacy-register { display: grid; grid-template-rows: auto 1fr auto; align-items: start; gap: .55rem; }
+.privacy-register-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; }
+.privacy-register-heading h3 { overflow-wrap: anywhere; }
+.privacy-register-heading .glyph { width: 34px; height: 34px; border-radius: 8px; }
+.privacy-register-count { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.privacy-register p { color: var(--muted); margin: 0; }
+.privacy-register button { justify-self: start; }
+
+@media (max-width: 1040px) {
+  .privacy-workbench { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .privacy-deadlines li { grid-template-columns: minmax(0, 1fr); }
+  .privacy-deadline-time { text-align: start; }
+}

@@ -176,6 +176,25 @@ Im Audit unter **Bezüge → Prüfungen dokumentieren** die Prüfansicht öffnen
 
 **Prüfdossier exportieren** schreibt ein unverschlüsseltes ZIP für den ausgewählten Prüfauftrag. `audit-manifest.json` enthält die gespeicherten Prüfstände, Kriterien, Quellen und Verweise auf die zugeordneten Originaldateien. Vor dem Schreiben prüft die Anwendung deren SHA-256-Werte gegen den Nachweisbestand und die exportierten Prüfstände. Eine Abweichung stoppt den Export. Die Prüfbarkeit beruht auf den lokal gespeicherten Prüfständen und Hashwerten. Für einen gesetzlichen Aufbewahrungsnachweis oder ein unveränderbares Archiv ist eine dafür betriebene Ablage erforderlich.
 
+## 21. Datenschutzmanagement
+
+Unter **Fachmodule → Datenschutzmanagement** siehst du die Register des geöffneten Mandanten über alle Projektbereiche hinweg. Im einzelnen Eintrag bleibt der gespeicherte Geltungsbereich sichtbar. Die Fristenliste führt zu den jeweiligen Fällen. Die Balken zeigen die Zahl der Einträge je Bearbeitungsstatus.
+
+| Register | So arbeitest du damit |
+| --- | --- |
+| **Verarbeitungsverzeichnis (VVT)** | Lege die Tätigkeit im richtigen Projektbereich an. Wähle die Rolle als Verantwortlicher, gemeinsam Verantwortlicher oder Auftragsverarbeiter. Je nach Rolle erfasst du Zwecke, Personen- und Datenkategorien, Empfänger und Löschfristen oder die Auftraggeber und die Verarbeitungskategorien je Auftraggeber. Dokumentiere den Organisationskontakt, Drittlandbezüge und den nächsten Prüftermin. |
+| **Technische und organisatorische Maßnahmen (TOM)** | Verknüpfe vorhandene Controls im VVT-Eintrag über **Bezüge → Bezug anlegen** und wähle **Verarbeitung → Control**. Nachweise und Kontrollprüfungen bleiben über das zugehörige Control erreichbar. Auf der Übersicht kannst du dieselbe Verbindung unter **Verarbeitung und Bezüge** öffnen. |
+| **Datenschutz-Folgenabschätzungen (DSFA)** | Verknüpfe die geplante Verarbeitung und bewerte Prüfanlass, Erforderlichkeit, Verhältnismäßigkeit und Risiken für betroffene Personen. Halte die Schutzmaßnahmen, die Einbindung der Datenschutzbeauftragten, das Restrisiko und gegebenenfalls die vorherige Konsultation fest. |
+| **Betroffenenanfragen** | Erfasse ein Fallaktenzeichen, Empfangsdatum, geltend gemachtes Recht und Zuständigkeit. Ergänze die Prüfung, die Entscheidung, die erforderlichen Mitteilungen und die Referenz auf die versandte Antwort. Die Arbeitsakte kann in der freigegebenen Ablage des Mandanten bleiben. |
+| **Datenschutzvorfälle** | Erfasse Verdacht und Kenntniszeitpunkt mit Zeitzone. Halte die betroffenen Kategorien, Folgen, Sofortmaßnahmen und die Risikoentscheidung fest. Dokumentiere die Meldung an die Aufsichtsbehörde, Information betroffener Personen oder Mitteilung an den Verantwortlichen gemäß deiner Rolle. |
+| **Auftragsverarbeitung** | Verknüpfe den Dienstleister und den bestehenden Vertrag. Pflege Vertragsstand, Gegenstand, Weisungen, technische Maßnahmen, Unterauftragnehmer und die Rückgabe oder Löschung nach Vertragsende. |
+| **Drittlandübermittlungen** | Dokumentiere Beteiligte, Zielland, Übermittlungsgrundlage, weitere Übermittlungen, Transferbewertung und ergänzende Maßnahmen. Hinterlege die fachliche Freigabe und den Überprüfungstermin. |
+| **Löschung & Aufbewahrung** | Erfasse Datenkategorien, Auslöser, Aufbewahrungsgrund, Löschregel, Sperrgründe und die Prüfung der tatsächlichen Umsetzung. |
+
+Offene Betroffenenanfragen zeigen eine voraussichtliche Antwortfrist ab Eingang. Eine dokumentierte fristgerechte Verlängerungsmitteilung mit Begründung wird berücksichtigt. Bei offenen Vorfällen als Verantwortlicher zeigt die Übersicht die 72-Stunden-Marke ab dokumentierter Kenntnis, solange die Meldeentscheidung oder die Meldung offen ist. Prüfe Fristberechnung, Feiertage, Meldepflicht und erforderliche unverzügliche Schritte im jeweiligen Fall. Wiedervorlagen anderer Register beruhen auf dem dort eingetragenen Termin. [DSGVO, Art. 12, 28, 30, 32 bis 36 und Kapitel V](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=de)
+
+**VVT als Excel exportieren** erstellt eine unverschlüsselte Projektübersicht mit Blättern für Verantwortliche, Auftragsverarbeiter, offene Rollenklärung und bestätigte Fachbezüge. **Datenschutzvorlagen** öffnet die editierbaren Arbeitshilfen. Unter **Dokumente → Aus Vorlage** kannst du sie in einen neuen Dokumententwurf übernehmen. Neu angelegte Nordlicht-Demos enthalten Beispiele im Kundenservice und im Personalbereich.
+
 ## Fachmodule und Demo-Arbeitsstrecken
 
 | Arbeitsbereich | Arbeitsablauf in der Demo |

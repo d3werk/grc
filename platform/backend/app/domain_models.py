@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from .ai_governance import AI_FIELDS, AI_OPTIONS, validate_ai
 from .audit_models import AUDIT_FIELDS, AUDIT_OPTIONS, validate_audit
 from .contract_models import CONTRACT_FIELDS, CONTRACT_OPTIONS, validate_contract
+from .privacy_models import PRIVACY_FIELDS, PRIVACY_OPTIONS, validate_privacy
 from .resilience_models import RESILIENCE_FIELDS, RESILIENCE_OPTIONS, validate_resilience
 from .rich_text import RichTextDocument, RichTextFields
 
@@ -19,6 +20,7 @@ CatalogKind = Literal[
     "audit_subject", "audit_engagement", "audit_test", "audit_finding",
     "resilience_service", "resilience_scenario", "continuity_bia", "continuity_plan", "continuity_exercise",
     "ai_system", "contract",
+    "privacy_request", "privacy_incident", "privacy_processor", "privacy_transfer", "privacy_retention",
 ]
 CatalogStatus = Literal["draft", "active", "in_review", "completed", "archived"]
 DatabaseText = Annotated[str, Field(pattern=r"^[^\x00]*$")]
@@ -55,6 +57,11 @@ KIND_LABELS = {
     "continuity_exercise": "BCM-Übung",
     "ai_system": "KI-System",
     "contract": "Vertrag",
+    "privacy_request": "Betroffenenanfrage",
+    "privacy_incident": "Datenschutzvorfall",
+    "privacy_processor": "Auftragsverarbeitung",
+    "privacy_transfer": "Drittlandübermittlung",
+    "privacy_retention": "Aufbewahrungs- und Löschregel",
 }
 STATUS_LABELS = {
     "draft": "Entwurf",
@@ -127,7 +134,10 @@ ATTRIBUTE_FIELDS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("applicability", "Bewertung der Anwendbarkeit", "textarea"),
     ),
     "processing_activity": (
+        ("processing_role", "Datenschutzrechtliche Rolle", "select"),
         ("controller", "Verantwortliche Stelle", "text"),
+        ("contacts", "Kontakte, Vertretung und Datenschutzbeauftragte", "textarea"),
+        ("processing_categories", "Kategorien der Verarbeitung im Auftrag", "textarea"),
         ("purpose", "Zweck der Verarbeitung", "textarea"),
         ("data_subjects", "Kategorien betroffener Personen", "textarea"),
         ("personal_data_categories", "Kategorien personenbezogener Daten", "textarea"),
@@ -136,6 +146,7 @@ ATTRIBUTE_FIELDS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("retention", "Aufbewahrungs- und Löschregeln", "textarea"),
         ("technical_measures", "Technische und organisatorische Maßnahmen", "textarea"),
         ("legal_basis", "Rechtsgrundlage", "textarea"),
+        ("review_due", "Nächste Überprüfung", "date"),
     ),
     "supplier": (
         ("legal_name", "Juristische Bezeichnung", "text"),
@@ -149,20 +160,32 @@ ATTRIBUTE_FIELDS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("risks_to_individuals", "Risiken für Rechte und Freiheiten", "textarea"),
         ("safeguards", "Schutzmaßnahmen", "textarea"),
         ("review_result", "Bewertung des verbleibenden Risikos und Entscheidung", "textarea"),
+        ("processing_description", "Geplante Verarbeitung und beteiligte Systeme", "textarea"),
+        ("residual_risk", "Verbleibendes Risiko für Betroffene", "select"),
+        ("dpo_opinion", "Beteiligung und Stellungnahme der Datenschutzbeauftragten", "textarea"),
+        ("consultation", "Entscheidung zur vorherigen Konsultation der Aufsicht", "textarea"),
+        ("decision_on", "Entschieden am", "date"),
+        ("review_due", "Nächste Überprüfung", "date"),
     ),
     **AUDIT_FIELDS,
     **RESILIENCE_FIELDS,
     **AI_FIELDS,
     **CONTRACT_FIELDS,
+    **PRIVACY_FIELDS,
 }
 ATTRIBUTE_OPTIONS = {
     "control": {"control_type": ("Präventiv", "Detektiv", "Korrektiv")},
+    "processing_activity": {
+        "processing_role": ("Verantwortlicher", "Gemeinsam Verantwortlicher", "Auftragsverarbeiter"),
+    },
+    "dpia": {"residual_risk": ("Niedrig", "Mittel", "Hoch")},
     **AUDIT_OPTIONS,
     **RESILIENCE_OPTIONS,
     **AI_OPTIONS,
     **CONTRACT_OPTIONS,
+    **PRIVACY_OPTIONS,
 }
-DPIA_KEYS = tuple(field[0] for field in ATTRIBUTE_FIELDS["dpia"])
+DPIA_COLUMN_KEYS = ("screening_reason", "necessity", "risks_to_individuals", "safeguards", "review_result")
 
 
 class CatalogKindInfo(BaseModel):
@@ -315,3 +338,5 @@ def validate_catalog_workflow(kind: CatalogKind, attributes: Attributes, status:
         validate_ai(kind, attributes, status, owner)
     elif kind in CONTRACT_FIELDS:
         validate_contract(kind, attributes, status, owner)
+    elif kind in PRIVACY_FIELDS:
+        validate_privacy(kind, attributes, status, owner)

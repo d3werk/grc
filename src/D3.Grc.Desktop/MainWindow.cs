@@ -136,7 +136,9 @@ public sealed partial class MainWindow:Window
         await Render();
     }
 
-    private bool IsProjectWidePrivacy => _topicId == "PRIVACY";
+    private bool IsProjectWidePrivacy => _topicId == PrivacyProcessing.Topic;
+    private static bool IsPrivacyRegister(string kind) =>
+        DesktopModules.Specs.GetValueOrDefault(kind)?.Topic == PrivacyProcessing.Topic;
     private string EffectiveScope => IsProjectWidePrivacy ? "" : _scopeValue;
 
     private async Task<bool> RefreshScopeOptionsAsync()
@@ -202,6 +204,7 @@ public sealed partial class MainWindow:Window
                 "InternalControl" => await InternalControlPage(),
                 "ControlReviews" => await ControlReviewsPage(),
                 "Nis2" => await Nis2Page(),
+                "PrivacyOverview" => await PrivacyOverviewPage(),
                 "ResilienceOverview" => await ResilienceOverviewPage(),
                 "ContinuityOverview" => await ContinuityOverviewPage(),
                 "AiOverview" => await AiOverviewPage(),

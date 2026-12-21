@@ -33,7 +33,8 @@ internal sealed class NativeModuleForm
             }
             else
             {
-                var text = Ui.Input(field.Type switch { "date" => "JJJJ-MM-TT", "number" => "Zahl", _ => "" },
+                var text = Ui.Input(field.Type switch
+                    { "date" => "JJJJ-MM-TT", "datetime" => "JJJJ-MM-TTThh:mm+hh:mm", "number" => "Zahl", _ => "" },
                     field.Type == "long");
                 text.MaxLength = field.Type == "number" ? 30 : 5000;
                 input = text;
@@ -82,12 +83,15 @@ public sealed partial class MainWindow
             var topics = await _workspace.RecordTopicsAsync(id);
             if (_topicId != "" && !topics.Any(topic => topic.Id == _topicId))
                 _topicId = "";
+            if (IsPrivacyRegister(kind) && topics.Any(topic => topic.Id == PrivacyProcessing.Topic))
+                _topicId = PrivacyProcessing.Topic;
             if (EffectiveScope != "" && EffectiveScope != entry.Scope)
                 _scopeValue = entry.Scope;
             if (!Matches(entry))
                 _searchValue = _search.Text = "";
         }
-        else if (DesktopModules.Specs.TryGetValue(kind, out var spec) && _topicId != "" && _topicId != spec.Topic)
+        else if (DesktopModules.Specs.TryGetValue(kind, out var spec) &&
+                 (IsPrivacyRegister(kind) || _topicId != "" && _topicId != spec.Topic))
         {
             _topicId = spec.Topic;
         }

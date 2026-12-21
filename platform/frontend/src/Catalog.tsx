@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { ArrowRight, BriefcaseBusiness, Building2, ClipboardList, FileText, Fingerprint, GitBranch, Link2,
-  Plus, Search, Shield, TriangleAlert, Workflow } from 'lucide-react';
+import { Archive, ArrowRight, BellRing, BriefcaseBusiness, Building2, ClipboardList, FileText, Fingerprint,
+  GitBranch, Globe, Handshake, Link2, Plus, Search, Shield, TriangleAlert, UserRound, Workflow } from 'lucide-react';
 import type { AttributeField, CatalogRecord, Client, Kind, LinkKind, RecordLink, Status } from './api';
 import { errorMessage, evidenceTargetKinds, query } from './api';
 import { dateLabel, Empty, Field, Loading, Notice, useData } from './ui';
@@ -29,6 +29,11 @@ export const kindInfo = {
   processing_activity: { title: 'Verzeichnis der Verarbeitungen', singular: 'Verarbeitung', icon: Fingerprint, description: 'Verarbeitungen erfassen und vorhandene IT-Dienste, Assets, Prozesse und TOM zuordnen.' },
   supplier: { title: 'Lieferanten', singular: 'Lieferant', icon: Building2, description: 'Dienstleister mit den betroffenen Assets, Risiken und Verarbeitungen verbinden.' },
   dpia: { title: 'Datenschutz-Folgenabschätzungen', singular: 'Folgenabschätzung', icon: Shield, description: 'Datenschutzrisiken, Schutzmaßnahmen und Prüfentscheidung für Verarbeitungen erfassen.' },
+  privacy_request: { title: 'Betroffenenanfragen', singular: 'Betroffenenanfrage', icon: UserRound, description: 'Eingang, Frist, Identitätsprüfung und Antwort zu Auskunft, Löschung und weiteren Rechten dokumentieren.' },
+  privacy_incident: { title: 'Datenschutzvorfälle', singular: 'Datenschutzvorfall', icon: BellRing, description: 'Kenntniszeitpunkt, Risiken, Sofortmaßnahmen und Entscheidungen über Meldungen dokumentieren.' },
+  privacy_processor: { title: 'Auftragsverarbeitung', singular: 'Auftragsverarbeitung', icon: Handshake, description: 'Auftragsverarbeitungsverträge, Weisungen, Unterauftragsverarbeitung und Nachweise erfassen.' },
+  privacy_transfer: { title: 'Drittlandübermittlungen', singular: 'Drittlandübermittlung', icon: Globe, description: 'Zielland, Übermittlungsgrundlage, Prüfung und zusätzliche Schutzmaßnahmen festhalten.' },
+  privacy_retention: { title: 'Aufbewahrung und Löschung', singular: 'Aufbewahrungs- und Löschregel', icon: Archive, description: 'Fristauslöser, Aufbewahrung, Löschverfahren und Nachweise zum Löschlauf pflegen.' },
   ...auditKinds,
   ...resilienceKinds,
   ...aiKinds,
@@ -73,12 +78,13 @@ interface CatalogProps {
   onEvidence?: (record: CatalogRecord, upload: boolean) => void;
   canUpload?: boolean;
   columns?: CatalogColumn[];
+  visibleRecordIds?: ReadonlySet<string>;
   reload: () => void;
   leaveGuard: RefObject<CatalogLeaveGuard | null>;
 }
 
 export function Catalog({ api, kind, title, description, scope, rows, relations, attributeFields, write, assess, reviewRead, selectedId, create,
-  openRecord, onEvidence, canUpload, columns = [], reload, leaveGuard }: CatalogProps) {
+  openRecord, onEvidence, canUpload, columns = [], visibleRecordIds, reload, leaveGuard }: CatalogProps) {
   const meta = kindInfo[kind];
   const Icon = meta.icon;
   const [search, setSearch] = useState('');
@@ -86,7 +92,7 @@ export function Catalog({ api, kind, title, description, scope, rows, relations,
   const [form, setForm] = useState<'new' | 'edit' | null>(create && write ? 'new' : null);
   const [linkRevision, setLinkRevision] = useState(0);
   const searchTerm = search.toLocaleLowerCase('de').trim();
-  const visible = rows.filter(record => record.kind === kind &&
+  const visible = rows.filter(record => record.kind === kind && (visibleRecordIds?.has(record.id) ?? true) &&
     [record.code, record.title, record.owner, record.description, ...Object.values(record.attributes)]
       .some(text => text.toLocaleLowerCase('de').includes(searchTerm)));
   const active = rows.find(record => record.kind === kind && record.id === activeId);
@@ -110,7 +116,7 @@ export function Catalog({ api, kind, title, description, scope, rows, relations,
         : <section className="panel register-list" aria-labelledby="record-list-title">
         <div className="panel-title"><h2 id="record-list-title">Einträge</h2><span>{visible.length}</span></div>
         <label className="searchbox"><Search size={17} aria-hidden="true" />
-          <input aria-label="Register durchsuchen" value={search} onChange={event => setSearch(event.target.value)} placeholder="Titel, Kürzel oder Text" /></label>
+        <input aria-label="Register durchsuchen" value={search} onChange={event => setSearch(event.target.value)} placeholder="Titel, Kürzel oder Text" /></label>
         {visible.length ? <div className="table-scroll"><table className={columns.length ? 'catalog-columns' : undefined}>
           <thead><tr><th scope="col">Eintrag</th><th scope="col">Status</th>
             {columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
@@ -252,6 +258,8 @@ function CatalogForm({ api, kind, initial, scope, orgs, attributeFields, onSaved
 
   return <form ref={editor} className="panel edit-panel" aria-label={initial ? 'Eintrag bearbeiten' : 'Neuer Eintrag'} onSubmit={submit}>
     <h2>{initial ? 'Eintrag bearbeiten' : `${kindInfo[kind].singular} anlegen`}</h2>
+    {(kind === 'privacy_request' || kind === 'privacy_incident') &&
+      <p className="muted">Verwenden Sie im Titel und in der Fallreferenz interne Kennungen. Personenbezogene Unterlagen gehören in die dafür vorgesehene geschützte Ablage.</p>}
     {error && <Notice message={error} />}
     <div className="form-grid">
       <Field label="Titel"><input required maxLength={300} value={draft.title} onChange={event => field('title', event.target.value)} /></Field>
@@ -282,6 +290,7 @@ function CatalogForm({ api, kind, initial, scope, orgs, attributeFields, onSaved
           <option value="">Keine Angabe</option>
           {item.options?.map(option => <option key={option} value={option}>{option}</option>)}
         </select> : <input type={item.type} value={value} step={item.type === 'number' ? 'any' : undefined}
+          placeholder={kind === 'privacy_incident' && item.key.endsWith('_at') ? '2026-03-05T14:30+01:00' : undefined}
           maxLength={item.type === 'text' ? 5000 : undefined} onChange={event => update(event.target.value)} />}
       </Field>;
     })}

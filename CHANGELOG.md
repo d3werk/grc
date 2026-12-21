@@ -1,3 +1,10 @@
+# In Entwicklung · Datenschutzmanagement
+
+- Projektweite Datenschutzübersicht im Desktop mit Fallfristen, Wiedervorlagen, Registerstatus und verknüpften Fachobjekten.
+- Datenschutzregister für VVT, DSFA, Betroffenenanfragen, Vorfälle, Auftragsverarbeitung, Drittlandübermittlungen und Löschung. Export des VVT als Excel nach datenschutzrechtlicher Rolle.
+- 13 editierbare Datenschutzvorlagen und synthetische Datenschutzfälle für neu angelegte Desktop-Demos.
+- Mandanten- und bereichsbezogener Datenschutz-Arbeitsbereich im Web mit fünf zusätzlichen Registern und erweitertem Verarbeitungsverzeichnis.
+
 # In Entwicklung · NIS2, Kontrollprüfungen und Dokumentvorlagen im Desktop
 
 - NIS2-Maßnahmenkatalog mit bereichsbezogener Paketübernahme, separatem Meldethema und begründeter Wiederverwendung vorhandener Controls anhand ihrer Fundstellen.

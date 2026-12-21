@@ -33,6 +33,8 @@ MAX_UPLOAD_BYTES = MAX_FILE_BYTES + 16 * 1024
 EVIDENCE_TARGET_KINDS = (
     "control", "measure", "audit_engagement", "audit_test", "audit_finding",
     "resilience_scenario", "continuity_plan", "continuity_exercise", "ai_system", "contract",
+    "processing_activity", "dpia", "privacy_request", "privacy_incident", "privacy_processor",
+    "privacy_transfer", "privacy_retention",
 )
 _DATABASE_TEXT = r"^[^\x00]*$"
 Scope = Annotated[str | None, Query(max_length=240, pattern=_DATABASE_TEXT)]
@@ -748,7 +750,13 @@ _PRIVACY_RELATIONS = {
     "processing_process": "Geschäftsprozesse",
     "processing_supplier": "Lieferanten",
     "dpia_processing_activity": "Datenschutz-Folgenabschätzungen",
+    "privacy_processor_processing": "Auftragsverarbeitungen",
+    "privacy_transfer_processing": "Drittlandübermittlungen",
+    "privacy_retention_processing": "Verknüpfte Aufbewahrungs- und Löschregeln",
 }
+_PRIVACY_RELATIONS_TO_ACTIVITY = (
+    "dpia_processing_activity", "privacy_processor_processing", "privacy_transfer_processing", "privacy_retention_processing",
+)
 
 
 def _privacy_snapshot(ctx: RequestContext, scope: str | None) -> dict:
@@ -777,23 +785,25 @@ def _privacy_snapshot(ctx: RequestContext, scope: str | None) -> dict:
         activity_ids = list(activity_by_id)
         relations = ctx.conn.execute(
             """WITH included AS (
-                SELECT kind AS relation,
-                    CASE WHEN kind='dpia_processing_activity' THEN to_id ELSE from_id END AS activity_id,
-                    CASE WHEN kind='dpia_processing_activity' THEN from_id ELSE to_id END AS target_id
+                SELECT kind AS relation, from_id AS activity_id, to_id AS target_id
                 FROM catalog_links
-                WHERE tenant_id=%s AND grc_scope_allowed(from_scope, 'exports.read')
-                    AND grc_scope_allowed(to_scope, 'exports.read')
-                    AND (
-                        (kind=ANY(%s::text[]) AND kind<>'dpia_processing_activity' AND from_id=ANY(%s::uuid[]))
-                        OR (kind='dpia_processing_activity' AND to_id=ANY(%s::uuid[]))
-                    )
+                WHERE tenant_id=%s AND kind=ANY(%s::text[]) AND from_id=ANY(%s::uuid[])
+                    AND grc_scope_allowed(from_scope, 'exports.read') AND grc_scope_allowed(to_scope, 'exports.read')
+                UNION ALL
+                SELECT kind, to_id, from_id
+                FROM catalog_links
+                WHERE tenant_id=%s AND kind=ANY(%s::text[]) AND to_id=ANY(%s::uuid[])
+                    AND grc_scope_allowed(from_scope, 'exports.read') AND grc_scope_allowed(to_scope, 'exports.read')
             )
             SELECT l.activity_id,l.relation,r.id,r.kind,r.code,r.title,r.scope,r.status FROM included l
             JOIN catalog_records r ON r.tenant_id=%s AND r.id=l.target_id
             WHERE (%s::text IS NULL OR r.scope=%s)
                 AND grc_scope_allowed(r.scope, 'records.read') AND grc_scope_allowed(r.scope, 'exports.read')
             ORDER BY l.activity_id,l.relation,lower(r.title),r.id""",
-            (ctx.tenant_id, list(_PRIVACY_RELATIONS), activity_ids, activity_ids, ctx.tenant_id, scope, scope),
+            (
+                ctx.tenant_id, [kind for kind in _PRIVACY_RELATIONS if kind not in _PRIVACY_RELATIONS_TO_ACTIVITY],
+                activity_ids, ctx.tenant_id, list(_PRIVACY_RELATIONS_TO_ACTIVITY), activity_ids, ctx.tenant_id, scope, scope,
+            ),
         ).fetchall()
         for relation in relations:
             activity_by_id[relation.pop("activity_id")]["relations"].append(relation)
