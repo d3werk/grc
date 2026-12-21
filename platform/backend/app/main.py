@@ -94,13 +94,16 @@ def readiness() -> JSONResponse:
                     "SELECT to_regclass('public.organization_responsibilities') IS NOT NULL "
                     "AND EXISTS (SELECT FROM catalog_link_types WHERE kind='processing_it_service') "
                     "AND EXISTS (SELECT FROM catalog_link_types WHERE kind='contract_supplier') "
+                    "AND EXISTS (SELECT FROM catalog_link_types WHERE kind='privacy_incident_processing') "
                     "AND to_regclass('public.scope_options') IS NOT NULL "
                     "AND EXISTS (SELECT FROM pg_constraint WHERE conrelid=to_regclass('public.evidence_links') "
-                    "AND conname='evidence_links_target_kind' AND pg_get_constraintdef(oid) LIKE '%contract%') "
+                    "AND conname='evidence_links_target_kind' AND pg_get_constraintdef(oid) LIKE '%privacy_incident%') "
                     "AND EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('public.evidence_links') "
                     "AND attname='record_kind' AND attnotnull AND attgenerated='' AND NOT attisdropped) "
                     "AND EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('public.catalog_records') "
-                    "AND attname='rich_text' AND atttypid='jsonb'::regtype AND NOT attisdropped) AS ready"
+                    "AND attname='rich_text' AND atttypid='jsonb'::regtype AND NOT attisdropped) "
+                    "AND EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('public.catalog_dpias') "
+                    "AND attname='details' AND atttypid='jsonb'::regtype AND NOT attisdropped) AS ready"
                 ).fetchone()
             if schema and schema["ready"]:
                 return JSONResponse({"status": "ready"})

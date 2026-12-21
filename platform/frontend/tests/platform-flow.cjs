@@ -223,6 +223,32 @@ async function run() {
     await heading("SMK Control Wiederanlauf").waitFor();
     await page.getByText("Die Verarbeitung nutzt das bestehende Control als TOM.", { exact: true }).waitFor();
 
+    stage = "privacy management and recorded response deadline";
+    await navigate("Datenschutzmanagement");
+    const coverage = page.getByRole("progressbar", { name: "Verarbeitungen mit zugeordneten TOM" });
+    await coverage.waitFor();
+    assert.equal(await coverage.getAttribute("value"), "1");
+    assert.equal(await coverage.getAttribute("max"), "1");
+    await button("Anfrage erfassen").click();
+    const requestForm = page.getByRole("form", { name: "Neuer Eintrag" });
+    await field("Titel", requestForm).fill("Synthetische Anfrage DS-001");
+    await field("Geltungsbereich", requestForm).selectOption(scope);
+    await field("Verantwortung", requestForm).fill("Datenschutzkoordination");
+    await field("Status", requestForm).selectOption("active");
+    await field("Art des Betroffenenrechts", requestForm).selectOption("Auskunft");
+    await field("Eingang am", requestForm).fill("2025-01-15");
+    await field("Geprüfte Antwortfrist", requestForm).fill("2025-02-15");
+    await button("Speichern", requestForm).click();
+    await heading("Synthetische Anfrage DS-001").waitFor();
+    await button("Zugeordnete Nachweise ansehen").waitFor();
+    await navigate("Datenschutzmanagement");
+    const deadline = page.locator(".privacy-deadlines li").filter({ hasText: "Synthetische Anfrage DS-001" });
+    await deadline.getByText("Überfällig", { exact: true }).waitFor();
+    await deadline.getByText("Geprüfte Antwortfrist · Datenschutzkoordination", { exact: true }).waitFor();
+    await screenshot("privacy-overview");
+    await button("Synthetische Anfrage DS-001", deadline).click();
+    await heading("Synthetische Anfrage DS-001").waitFor();
+
     stage = "management and privacy exports";
     await navigate("Berichte");
     await button("Bericht anzeigen").click();

@@ -54,7 +54,8 @@ public sealed partial class Workspace
                     "Eigene fiktive Komponentenbezeichnung. Lizenz und Verantwortlichkeit vor Einsatz prüfen.", "IT-Betrieb")
             };
             var rows = examples.Concat(ProcessModule.DemoRows).Concat(ResilienceModule.DemoRows)
-                .Concat(AiModule.DemoRows).Concat(ContractModule.DemoRows).Concat(AuditIksModule.DemoRows);
+                .Concat(AiModule.DemoRows).Concat(ContractModule.DemoRows).Concat(AuditIksModule.DemoRows)
+                .Concat(PrivacyProcessing.DemoRows).Concat(PrivacyCases.DemoRows).Concat(PrivacyProviders.DemoRows);
             foreach (var sample in rows)
             {
                 var entry = sample.Entry;
@@ -74,7 +75,8 @@ public sealed partial class Workspace
 
             var links = new[] { new ModuleLink("demo-risk-01", "demo-control-01", "Risiko → Control", "Beispielhafte Risikobehandlung.") }
                 .Concat(ProcessModule.DemoLinks).Concat(ResilienceModule.DemoLinks).Concat(AiModule.DemoLinks)
-                .Concat(ContractModule.DemoLinks).Concat(AuditIksModule.DemoLinks);
+                .Concat(ContractModule.DemoLinks).Concat(AuditIksModule.DemoLinks)
+                .Concat(PrivacyProcessing.DemoLinks).Concat(PrivacyCases.DemoLinks).Concat(PrivacyProviders.DemoLinks);
             foreach (var link in links)
             {
                 var from = Get(connection, transaction, link.From);

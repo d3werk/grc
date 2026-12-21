@@ -31,6 +31,14 @@ public sealed partial class MainWindow
         ["InternalControl"] = ("Internes Kontrollsystem", Glyph.Shield),
         ["ControlReviews"] = ("Kontrollprüfungen", Glyph.Tasks),
         ["Nis2"] = ("NIS2-Maßnahmen", Glyph.Requirements),
+        ["PrivacyOverview"] = ("Datenschutzmanagement", Glyph.Shield),
+        [PrivacyProcessing.Processing] = ("Verarbeitungsverzeichnis", Glyph.Documents),
+        [PrivacyProcessing.Assessment] = ("Datenschutz-Folgenabschätzungen", Glyph.Risk),
+        [PrivacyCases.Request] = ("Betroffenenanfragen", Glyph.Person),
+        [PrivacyCases.Incident] = ("Datenschutzvorfälle", Glyph.Finding),
+        [PrivacyProviders.Processor] = ("Auftragsverarbeitung", Glyph.Supplier),
+        [PrivacyProviders.Transfer] = ("Drittlandübermittlungen", Glyph.Mapping),
+        [PrivacyProviders.Retention] = ("Löschung & Aufbewahrung", Glyph.Tasks),
         ["AiOverview"] = ("AI-GRC", Glyph.Ai),
         ["ResilienceOverview"] = ("Operationelle Resilienz", Glyph.Risk),
         ["ResilienceService"] = ("Kritische Geschäftsdienste", Glyph.Risk),
@@ -57,7 +65,7 @@ public sealed partial class MainWindow
         ("Arbeitsbereich", ["Dashboard", "Documents"]),
         ("Governance und Risiken", ["Nis2", "Requirement", "Control", "Risk", "RiskMatrix", "Measure", "Mappings"]),
         ("Prüfung und Nachweise", ["Evidence", "InternalAudit", "InternalControl", "ControlReviews"]),
-        ("Fachmodule", ["ProcessOverview", "ResilienceOverview", "ContinuityOverview", "AiOverview", "ContractsOverview"]),
+        ("Fachmodule", ["PrivacyOverview", "ProcessOverview", "ResilienceOverview", "ContinuityOverview", "AiOverview", "ContractsOverview"]),
         ("Register", ["Supplier", "OssComponent"]),
         ("Wissen und Verlauf", ["Sources", "Templates", "Glossary", "Journal"])
     ];
@@ -160,6 +168,8 @@ public sealed partial class MainWindow
                 if (next == _topicId || !await CanLeaveFormAsync())
                     return;
                 _topicId = next;
+                if (next != PrivacyProcessing.Topic && (_page == "PrivacyOverview" || IsPrivacyRegister(_page)))
+                    _page = "Dashboard";
                 _statusFilter = "";
                 await Render();
             });
@@ -235,6 +245,11 @@ public sealed partial class MainWindow
                     if (!await CanLeaveFormAsync())
                         return;
                     _page = page;
+                    if (page == "PrivacyOverview" && _topicId != PrivacyProcessing.Topic)
+                    {
+                        _topicId = PrivacyProcessing.Topic;
+                        _search.Text = _searchValue = "";
+                    }
                     _statusFilter = "";
                     await Render();
                 }, glyph: glyph);
@@ -327,7 +342,7 @@ public sealed partial class MainWindow
             action.IsVisible = !_workspace.IsOpen;
         foreach (var (page, item) in _navigation)
         {
-            var active = _workspace.IsOpen && page == _page;
+            var active = _workspace.IsOpen && (page == _page || page == "PrivacyOverview" && IsPrivacyRegister(_page));
             item.IsEnabled = _workspace.IsOpen;
             item.Classes.Set("grc-current", active);
             TintNavButton(item, active ? Ui.NavSelectedText : _workspace.IsOpen ? Ui.NavText : Ui.NavMuted);

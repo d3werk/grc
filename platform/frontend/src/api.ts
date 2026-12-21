@@ -21,7 +21,8 @@ export type Kind = 'org_unit' | 'asset' | 'it_service' | 'business_process' | 'r
   | 'measure' | 'framework_version' | 'requirement' | 'processing_activity' | 'supplier' | 'dpia'
   | 'audit_subject' | 'audit_engagement' | 'audit_test' | 'audit_finding'
   | 'resilience_service' | 'resilience_scenario' | 'continuity_bia' | 'continuity_plan' | 'continuity_exercise'
-  | 'ai_system' | 'contract';
+  | 'ai_system' | 'contract'
+  | 'privacy_request' | 'privacy_incident' | 'privacy_processor' | 'privacy_transfer' | 'privacy_retention';
 export type Status = 'draft' | 'active' | 'in_review' | 'completed' | 'archived';
 export interface AttributeField {
   key: string;
@@ -32,7 +33,8 @@ export interface AttributeField {
 
 export const evidenceTargetKinds: ReadonlySet<Kind> = new Set([
   'control', 'measure', 'audit_engagement', 'audit_test', 'audit_finding',
-  'resilience_scenario', 'continuity_plan', 'continuity_exercise', 'ai_system', 'contract'
+  'resilience_scenario', 'continuity_plan', 'continuity_exercise', 'ai_system', 'contract',
+  'processing_activity', 'dpia', 'privacy_request', 'privacy_incident', 'privacy_processor', 'privacy_transfer', 'privacy_retention'
 ]);
 
 export interface KindMetadata {
@@ -183,6 +185,16 @@ export async function readCatalog(api: Client, scope: string, signal?: AbortSign
   const limit = 100;
   for (let offset = 0; ; offset += limit) {
     const page = await api.json<CatalogRecord[]>(`/catalog${query({ scope, limit, offset })}`, { signal });
+    result.push(...page);
+    if (page.length < limit) return result;
+  }
+}
+
+export async function readProcessingControlLinks(api: Client, signal?: AbortSignal) {
+  const result: RecordLink[] = [];
+  const limit = 100;
+  for (let offset = 0; ; offset += limit) {
+    const page = await api.json<RecordLink[]>(`/links${query({ kind: 'processing_control', limit, offset })}`, { signal });
     result.push(...page);
     if (page.length < limit) return result;
   }

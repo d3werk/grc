@@ -301,7 +301,7 @@ check('Professional template seed rerun retains local edit', db.execute(
     "SELECT CustomBody FROM Templates WHERE Id='D3-PRO-PROCESS-PROFILE'").fetchone() == ('Edited local workflow',))
 check('Professional template migration foreign keys', db.execute('PRAGMA foreign_key_check').fetchall() == [])
 
-for version in ('013-nis2-packages', '014-evidence-integrity', '015-control-reviews'):
+for version in ('013-nis2-packages', '014-evidence-integrity', '015-control-reviews', '016-privacy-templates'):
     db.executescript((R/f'src/D3.Grc.Core/Migrations/{version}.sql').read_text())
 
 # Compile static parameterized SQL against the migrated schema. No C# execution.

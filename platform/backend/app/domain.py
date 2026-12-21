@@ -11,7 +11,7 @@ from .db import audit_event
 from .domain_models import (
     ATTRIBUTE_FIELDS,
     ATTRIBUTE_OPTIONS,
-    DPIA_KEYS,
+    DPIA_COLUMN_KEYS,
     KIND_LABELS,
     STATUS_LABELS,
     CatalogCreate,
@@ -38,7 +38,7 @@ WriteContext = Annotated[RequestContext, Depends(context("records.write"), scope
 
 _RECORD_SELECT = """
     SELECT r.id, r.kind, r.code, r.title, r.description, r.status, r.owner, r.scope, r.org_unit_id,
-           CASE WHEN r.kind = 'dpia' THEN jsonb_strip_nulls(jsonb_build_object(
+           CASE WHEN r.kind = 'dpia' THEN coalesce(d.details, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object(
                'screening_reason', nullif(d.screening_reason, ''),
                'necessity', nullif(d.necessity, ''),
                'risks_to_individuals', nullif(d.risks_to_individuals, ''),
@@ -484,16 +484,17 @@ def _idempotent_record(ctx: RequestContext, key: str | None, request_hash: str |
 
 
 def _save_dpia(ctx: RequestContext, record_id: UUID, scope: str, attributes: dict[str, str]) -> None:
-    values = tuple(attributes.get(key, "") for key in DPIA_KEYS)
+    values = tuple(attributes.get(key, "") for key in DPIA_COLUMN_KEYS)
+    details = {key: value for key, value in attributes.items() if key not in DPIA_COLUMN_KEYS}
     ctx.conn.execute(
         """
         INSERT INTO catalog_dpias
-            (tenant_id, record_id, scope, screening_reason, necessity, risks_to_individuals, safeguards, review_result)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            (tenant_id, record_id, scope, screening_reason, necessity, risks_to_individuals, safeguards, review_result, details)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (tenant_id, record_id) DO UPDATE SET
             screening_reason = EXCLUDED.screening_reason, necessity = EXCLUDED.necessity,
             risks_to_individuals = EXCLUDED.risks_to_individuals, safeguards = EXCLUDED.safeguards,
-            review_result = EXCLUDED.review_result
+            review_result = EXCLUDED.review_result, details = EXCLUDED.details
         """,
-        (ctx.tenant_id, record_id, scope, *values),
+        (ctx.tenant_id, record_id, scope, *values, Jsonb(details)),
     )

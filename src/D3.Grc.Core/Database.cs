@@ -14,6 +14,7 @@ public static class Database
     internal const string Nis2PackagesMigrationId = "20261124130100_Nis2Packages";
     internal const string EvidenceIntegrityMigrationId = "20261124130200_EvidenceIntegrity";
     internal const string ControlReviewsMigrationId = "20261124130300_ControlReviews";
+    internal const string PrivacyTemplatesMigrationId = "20261216150000_PrivacyTemplates";
 
     private static readonly Lazy<bool> Init=new(()=>{SQLitePCL.Batteries_V2.Init();return true;});
     public static SqliteConnection Open(string path)
@@ -115,6 +116,13 @@ public sealed class EvidenceIntegrityMigration : Migration
 public sealed class ControlReviewsMigration : Migration
 {
     protected override void Up(MigrationBuilder m) => m.Sql(Database.Resource("015-control-reviews"));
+    protected override void Down(MigrationBuilder m) => throw new NotSupportedException("Kein destruktiver Downgrade.");
+}
+[DbContext(typeof(SchemaDb))]
+[Migration(Database.PrivacyTemplatesMigrationId)]
+public sealed class PrivacyTemplatesMigration : Migration
+{
+    protected override void Up(MigrationBuilder m) => m.Sql(Database.Resource("016-privacy-templates"));
     protected override void Down(MigrationBuilder m) => throw new NotSupportedException("Kein destruktiver Downgrade.");
 }
 [DbContext(typeof(SchemaDb))]

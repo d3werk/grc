@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  Activity, BookOpen, Bot, ChartNoAxesCombined, ChevronRight, ClipboardCheck, FileSignature, Filter, Grid2X2, HeartPulse, History, LayoutDashboard,
+  Activity, BookOpen, Bot, ChartNoAxesCombined, ChevronRight, ClipboardCheck, FileSignature, Filter, Fingerprint, Grid2X2, HeartPulse, History, LayoutDashboard,
   LogOut, Menu, Repeat2, ShieldCheck, UsersRound, X
 } from 'lucide-react';
-import { client, errorMessage, readCatalog } from './api';
+import { client, errorMessage, readCatalog, readProcessingControlLinks } from './api';
 import type { Kind, KindMetadata, LinkKind } from './api';
 import type { Session } from './sessions';
 import { Catalog, kindInfo } from './Catalog';
@@ -19,6 +19,7 @@ import { internalAuditModule } from './InternalAudit';
 import { continuityModule, resilienceModule } from './Resilience';
 import { aiModule } from './AiGovernance';
 import { contractModule } from './Contracts';
+import { isPrivacyRegister, privacyColumns, privacyControlLinks, PrivacyNavigation, PrivacyOverview } from './PrivacyOverview';
 import { filterScopes, ScopeCreator, ScopeOptionsProvider, ScopeSelect } from './ScopeSelect';
 import type { ScopeOptions } from './ScopeSelect';
 import { Brand, Empty, Loading, Notice, useData } from './ui';
@@ -49,6 +50,7 @@ export const pages = {
   risk_matrix: { title: 'Risikomatrix', icon: Grid2X2, permission: 'reviews.read' },
   evidence: { title: 'Nachweise', icon: ClipboardCheck, permission: 'evidence.read' },
   tom: { title: 'TOM', icon: ShieldCheck, permission: 'records.read' },
+  privacy_management: { title: 'Datenschutzmanagement', icon: Fingerprint, permission: 'records.read' },
   reports: { title: 'Berichte', icon: ChartNoAxesCombined, permission: 'exports.read' },
   people: { title: 'Personen und Verantwortlichkeiten', icon: UsersRound, permission: 'records.read' },
   internal_audits: { title: internalAuditModule.title, icon: ClipboardCheck, permission: 'records.read' },
@@ -67,7 +69,7 @@ const groups: { title: string; items: Page[] }[] = [
   { title: 'Basisregister', items: ['org_unit', 'people', 'asset', 'business_process', 'it_service', 'supplier'] },
   { title: 'Governance und IKS', items: ['risk', 'risk_matrix', 'control', 'measure', 'evidence', 'framework_version', 'requirement'] },
   { title: 'Fachmodule', items: modulePages },
-  { title: 'Datenschutz', items: ['processing_activity', 'tom', 'dpia'] },
+  { title: 'Datenschutz', items: ['privacy_management', 'processing_activity', 'tom', 'dpia'] },
   { title: 'Administration', items: ['access', 'audit'] }
 ];
 
@@ -107,6 +109,14 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
     ]).then(([rows, metadata, links]) => ({ scope, rows, metadata, links })), [api, scope, catalogScopeAvailable]);
   const currentCatalog = catalog.data?.scope === scope ? catalog.data : undefined;
   const rows = currentCatalog?.rows ?? [];
+  const isPrivacyOverview = route.page === 'privacy_management';
+  const privacyRegister = isPrivacyRegister(route.page) ? route.page : undefined;
+  const showPrivacyLinks = can('records.read') && catalogScopeAvailable && (isPrivacyOverview || route.page === 'tom');
+  const privacyLinks = useData(signal => showPrivacyLinks
+    ? readProcessingControlLinks(api, signal).then(links => ({ scope, links })) : Promise.resolve(undefined),
+    [api, scope, showPrivacyLinks]);
+  const coverage = privacyLinks.data?.scope === scope && !privacyLinks.loading
+    ? privacyControlLinks(rows, privacyLinks.data.links) : undefined;
   const currentLabel = shortNames[route.page] ?? pages[route.page].title;
   const modulePage = modulePages.find(page => page === route.page) ?? moduleByKind.get(route.page as Kind);
   const currentModule = modulePage ? modules[modulePage] : undefined;
@@ -153,6 +163,9 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
   function pageContent() {
     if (!allowed(route.page)) return <div className="panel"><Empty title="Kein Arbeitsbereich freigegeben">
       Fragen Sie die Administration nach der passenden Rolle oder einem gültigen Beratungsmandat.</Empty></div>;
+    if ((isPrivacyOverview || privacyRegister) && !catalogScopeAvailable) return <div className="panel">
+      <Empty title="Dieser Geltungsbereich ist im Datenschutz nicht verfügbar">
+        Wählen Sie einen freigegebenen Bereich.</Empty></div>;
     switch (route.page) {
       case 'dashboard': return <Dashboard key={scope} api={api} scope={scope} contextLabel={contextLabel} permissions={permissions} navigate={navigate} />;
       case 'risk_matrix': return <RiskMatrix key={scope} api={api} scope={scope} />;
@@ -167,6 +180,11 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
       case 'audit': return <AuditLog api={api} canReadMembers={can('iam.manage')} />;
       case 'people': return <Organization key={scope} api={api} rows={rows} scope={scope}
         write={can('records.write')} openRecord={navigate} />;
+      case 'privacy_management':
+        if (catalog.error || privacyLinks.error) return <Notice message={catalog.error || privacyLinks.error} />;
+        if (!currentCatalog || !coverage) return <Loading />;
+        return <PrivacyOverview key={scope} rows={rows} coverage={coverage} contextLabel={contextLabel}
+          write={can('records.write')} navigate={navigate} />;
       case 'internal_audits':
       case 'operational_resilience':
       case 'business_continuity':
@@ -179,6 +197,8 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
       default: {
         if (catalog.error) return <Notice message={catalog.error} />;
         if (!currentCatalog) return <Loading />;
+        if (route.page === 'tom' && privacyLinks.error) return <Notice message={privacyLinks.error} />;
+        if (route.page === 'tom' && !coverage) return <Loading />;
         const kind = route.page === 'tom' ? 'control' : route.page;
         return <Catalog key={`${route.page}|${scope}|${route.id ?? ''}|${route.create ?? ''}`}
           api={api} kind={kind} scope={scope} rows={rows} relations={currentCatalog.links}
@@ -187,14 +207,16 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
           selectedId={route.id} create={route.create} openRecord={navigate} reload={() => {
             catalog.refresh();
             scopeOptions.refresh();
-          }} leaveGuard={catalogLeaveGuard} columns={activeModuleSection?.columns ??
+            if (showPrivacyLinks) privacyLinks.refresh();
+          }} leaveGuard={catalogLeaveGuard} columns={(privacyRegister && privacyColumns[privacyRegister]) ?? activeModuleSection?.columns ??
             (route.page === 'control' ? [{ key: 'next_test_due', label: 'Nächste Prüfung' }] : undefined)}
+          visibleRecordIds={route.page === 'tom' ? coverage?.linkedControlIds : undefined}
           onEvidence={allowed('evidence') ? (record, upload) => setRoute({
             page: 'evidence', evidenceTarget: { kind, id: record.id, upload }
           }) : undefined}
           canUpload={can('evidence.write')}
           title={route.page === 'tom' ? 'Technische und organisatorische Maßnahmen' : undefined}
-          description={route.page === 'tom' ? 'Datenschutzmaßnahmen aus dem gemeinsamen Control-Register mit Bezügen zu Assets und Verarbeitungen.' : undefined} />;
+          description={route.page === 'tom' ? 'Controls mit Bezug zu einer Verarbeitung im gewählten Geltungsbereich. Die Zuordnung wird unter Bezüge der Verarbeitung gepflegt.' : undefined} />;
       }
     }
   }
@@ -252,6 +274,8 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
         }} />}
         {currentModule && modulePage && <ModuleNavigation module={currentModule} activeKind={activeModuleSection?.kind}
           openOverview={() => navigate(modulePage)} openRecord={navigate} />}
+        {(isPrivacyOverview || privacyRegister) &&
+          <PrivacyNavigation active={privacyRegister ?? 'privacy_management'} navigate={navigate} />}
         {pageContent()}
       </main>
     </div>

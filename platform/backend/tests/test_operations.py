@@ -211,9 +211,12 @@ def test_privacy_report_reuses_authorized_catalog_data_and_sanitizes_csv(operati
     tom = record(client, admin, "control", "Zugriffsprüfung")
     hidden_control = record(client, admin, "control", "Südprojektdaten", "Süd")
     dpia = record(client, admin, "dpia", "Prüfung Beschäftigungsdaten")
+    processor = record(client, admin, "privacy_processor", "Freigegebener Dienstleister")
+    hidden_processor = record(client, admin, "privacy_processor", "Südinterne Auftragsverarbeitung", "Süd")
     for relationship, source, target in (
         ("processing_asset", activity, asset), ("processing_control", activity, tom),
         ("processing_control", activity, hidden_control), ("dpia_processing_activity", dpia, activity),
+        ("privacy_processor_processing", processor, activity), ("privacy_processor_processing", hidden_processor, activity),
     ):
         send(
             client, "POST", "/links", 201, headers=admin,
@@ -237,13 +240,15 @@ def test_privacy_report_reuses_authorized_catalog_data_and_sanitizes_csv(operati
     assert len(snapshot["activities"]) == 1
     actual = snapshot["activities"][0]
     assert actual["id"] == activity["id"] and actual["attributes"] == {"purpose": "Synthetische Beschäftigtendaten"}
-    assert {item["id"] for item in actual["relations"]} == {asset["id"], tom["id"], dpia["id"]}
+    assert {item["id"] for item in actual["relations"]} == {asset["id"], tom["id"], dpia["id"], processor["id"]}
     send(client, "GET", "/reports/privacy", 403, headers=scoped, params={"scope": "Süd"})
     exported = send(
         client, "GET", "/reports/privacy", 200, headers=scoped, params={"scope": "Nord", "format": "csv"}
     )
     content = csv.DictReader(io.StringIO(exported.content.decode("utf-8-sig")), delimiter=";")
+    assert len(content.fieldnames) == len(set(content.fieldnames))
     row = next(content)
     assert row["Verarbeitungstätigkeit"] == "'=Testformula"
     assert row["Informationswerte"] == "Personalsoftware" and row["TOM / Controls"] == "Zugriffsprüfung"
+    assert row["Auftragsverarbeitungen"] == "Freigegebener Dienstleister"
     assert list(content) == []

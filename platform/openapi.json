@@ -199,7 +199,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "Kind",
             "type": "string"
@@ -365,7 +370,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "Kind",
             "type": "string"
@@ -419,7 +429,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "From Kind",
             "type": "string"
@@ -476,7 +491,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "To Kind",
             "type": "string"
@@ -603,7 +623,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "From Kind",
             "type": "string"
@@ -640,7 +665,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "To Kind",
             "type": "string"
@@ -741,7 +771,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "Kind",
             "type": "string"
@@ -1031,7 +1066,12 @@
                 "continuity_plan",
                 "continuity_exercise",
                 "ai_system",
-                "contract"
+                "contract",
+                "privacy_request",
+                "privacy_incident",
+                "privacy_processor",
+                "privacy_transfer",
+                "privacy_retention"
               ]
             },
             "title": "Record Counts",
@@ -1098,7 +1138,12 @@
                 "continuity_plan",
                 "continuity_exercise",
                 "ai_system",
-                "contract"
+                "contract",
+                "privacy_request",
+                "privacy_incident",
+                "privacy_processor",
+                "privacy_transfer",
+                "privacy_retention"
               ]
             },
             "title": "Status Counts",
@@ -1962,7 +2007,12 @@
               "continuity_plan",
               "continuity_exercise",
               "ai_system",
-              "contract"
+              "contract",
+              "privacy_request",
+              "privacy_incident",
+              "privacy_processor",
+              "privacy_transfer",
+              "privacy_retention"
             ],
             "title": "Kind",
             "type": "string"
@@ -3112,7 +3162,12 @@
                     "continuity_plan",
                     "continuity_exercise",
                     "ai_system",
-                    "contract"
+                    "contract",
+                    "privacy_request",
+                    "privacy_incident",
+                    "privacy_processor",
+                    "privacy_transfer",
+                    "privacy_retention"
                   ],
                   "type": "string"
                 },

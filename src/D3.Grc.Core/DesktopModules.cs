@@ -19,10 +19,12 @@ public static class DesktopModules
 {
     public static IReadOnlyDictionary<string, ModuleSpec> Specs { get; } =
         ProcessModule.Specs.Concat(ResilienceModule.Specs).Concat(AiModule.Specs).Concat(ContractModule.Specs)
+            .Concat(PrivacyProcessing.Specs).Concat(PrivacyCases.Specs).Concat(PrivacyProviders.Specs)
             .ToDictionary(spec => spec.Kind, StringComparer.Ordinal);
 
     public static IEnumerable<ModuleRelation> Relations =>
-        ProcessModule.Relations.Concat(ResilienceModule.Relations).Concat(AiModule.Relations).Concat(ContractModule.Relations);
+        ProcessModule.Relations.Concat(ResilienceModule.Relations).Concat(AiModule.Relations).Concat(ContractModule.Relations)
+            .Concat(PrivacyProcessing.Relations).Concat(PrivacyCases.Relations).Concat(PrivacyProviders.Relations);
 
     internal static Dictionary<string, string> ValidateFields(Entry entry, IReadOnlyDictionary<string, string> input)
     {
@@ -67,6 +69,14 @@ public sealed partial class Workspace
             SELECT r.*, coalesce(m.Data, '{}') FROM Records r LEFT JOIN DesktopModuleFields m ON m.RecordId=r.Id
             WHERE r.Kind=$p0 AND ($p1='' OR r.Scope=$p1) ORDER BY r.Code,r.Title
             """, reader => new ModuleRow(ReadEntry(reader), DecodeModuleFields(reader.GetString(14))), kind, scope));
+
+    public Task<List<ModuleRow>> PrivacyModuleRowsAsync() => Read(connection =>
+        Query(connection, null, """
+            SELECT r.*, coalesce(m.Data, '{}') FROM Records r LEFT JOIN DesktopModuleFields m ON m.RecordId=r.Id
+            JOIN RecordTopics t ON t.RecordId=r.Id WHERE t.TopicId=$p0
+            ORDER BY r.Code,r.Title
+            """, reader => new ModuleRow(ReadEntry(reader), DecodeModuleFields(reader.GetString(14))), PrivacyProcessing.Topic)
+            .Where(row => DesktopModules.Specs.GetValueOrDefault(row.Entry.Kind)?.Topic == PrivacyProcessing.Topic).ToList());
 
     private static Dictionary<string, string> DecodeModuleFields(string data) =>
         data.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<string, string>>(data) ?? [];

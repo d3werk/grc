@@ -51,6 +51,10 @@ Die Sitzung läuft standardmäßig acht Stunden. Beim vollständigen Neuladen de
 
 Unter **Basisregister → Verantwortlichkeiten** lässt sich dieselbe Person als IT-Leitung einer Einheit, als Asset Owner eines Dienstes und als Risk Owner eines Risikos zuordnen. Beendete Zuordnungen lassen sich in der Historie einblenden. Zugriffsrechte folgen aus den Mitgliedschaften und Mandaten. Unter **Administration → Audit-Protokoll** sehen berechtigte Nutzer die protokollierten Änderungen und Exporte mit handelndem Mitglied und Zeitpunkt in UTC. [API-Vertrag](openapi.json)
 
+## Datenschutzmanagement
+
+Unter **Datenschutz → Datenschutzmanagement** stehen Kennzahlen, offene Fälle und Fristen für den ausgewählten Geltungsbereich bereit. Die Navigation führt zum VVT, zu TOM, Folgenabschätzungen, Betroffenenanfragen, Vorfällen, Auftragsverarbeitung, Drittlandübermittlungen und Löschregeln. Bei Betroffenenanfragen erscheint die im Register bestätigte Antwortfrist. Bei Vorfällen werden eine gespeicherte Meldefrist oder die 72-Stunden-Marke ab Kenntnis angezeigt. Die Meldeentscheidung und die tatsächlich übermittelte Meldung werden im Fall dokumentiert. Verknüpfungen zu bestehenden Controls, Dienstleistern oder Maßnahmen werden nur innerhalb der jeweiligen Zugriffsrechte angezeigt. Der Datenschutzbericht lässt sich weiterhin als CSV herunterladen.
+
 ## Geltungsbereiche und Fachmodule
 
 Wähle oben einen **Geltungsbereich** und übernimm ihn mit **Anwenden**. Der gewählte Bereich ist beim Anlegen eines Eintrags vorausgewählt. Mitglieder mit mandantenweiten Schreibrechten können einen neuen Bereich mit **Geltungsbereich anlegen** zur Auswahlliste hinzufügen. Vorhandene Bereichsnamen aus Registern, Nachweisen, Verantwortlichkeiten und Beratungsmandaten erscheinen passend zu den Zugriffsrechten. Organisationseinheit und Geltungsbereich lassen sich getrennt zuordnen.
