@@ -1,3 +1,6 @@
+using System.IO.Compression;
+using System.Net;
+using System.Xml.Linq;
 using D3.Grc.Core;
 using Xunit;
 
@@ -64,7 +67,21 @@ public sealed class PrivacyRegisterExportTests
             Assert.Equal(2, links.Count);
             Assert.Contains(links, row => row[0] == controller.Entry.Id && row[5] == control.Id && row[8] == "Technik");
             Assert.Contains(links, row => row[0] == controller.Entry.Id && row[5] == assessment.Entry.Id);
-            Assert.NotEmpty(ExcelExport.Build(snapshot));
+            using var workbook = new ZipArchive(new MemoryStream(ExcelExport.Build(snapshot)));
+            XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            using var controllerPart = workbook.GetEntry("xl/worksheets/sheet2.xml")!.Open();
+            var worksheet = XDocument.Load(controllerPart).Root!;
+            Assert.Equal("C2", worksheet.Descendants(spreadsheet + "pane").Single().Attribute("topLeftCell")?.Value);
+            Assert.EndsWith("3", worksheet.Element(spreadsheet + "autoFilter")!.Attribute("ref")!.Value);
+            Assert.Equal("landscape", worksheet.Element(spreadsheet + "pageSetup")!.Attribute("orientation")?.Value);
+            Assert.Contains("Seite &P von &N", worksheet.Descendants(spreadsheet + "oddFooter").Single().Value);
+
+            var html = ExcelExport.Html(workspace.Name, snapshot);
+            Assert.Contains("<h1>Verzeichnis der Verarbeitungstätigkeiten</h1>", WebUtility.HtmlDecode(html));
+            Assert.Contains("<h2>Verarbeitungen als Auftragsverarbeiter</h2>", html);
+            Assert.Contains("<dt>Geltungsbereich</dt><dd>Alle Projektbereiche</dd>", html);
+            Assert.Contains("<dd>Auftragsservice</dd>", html);
+            Assert.Contains("@page { size: A4", html);
         }
         finally
         {

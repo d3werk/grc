@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BellRing, CalendarClock, ChartNoAxesCombined, Fingerprint, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, BellRing, CalendarClock, ChartNoAxesCombined, Fingerprint, LayoutDashboard, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import type { CatalogRecord, RecordLink, Status } from './api';
 import { kindInfo, recordTitle, statusLabels } from './Catalog';
 import type { CatalogColumn } from './ModuleWorkspace';
@@ -58,12 +58,20 @@ export function privacyControlLinks(rows: CatalogRecord[], links: RecordLink[]) 
 }
 
 export function PrivacyNavigation({ active, navigate }: { active: Destination; navigate: Navigate }) {
-  return <nav className="module-navigation privacy-navigation" aria-label="Ansichten für Datenschutzmanagement">
-    <button type="button" aria-current={active === 'privacy_management' ? 'page' : undefined}
-      onClick={() => navigate('privacy_management')}>Datenschutzübersicht</button>
-    {registers.map(page => <button key={page} type="button" aria-current={active === page ? 'page' : undefined}
-      aria-label={`${registerLabel(page)} im Datenschutzmanagement`}
-      onClick={() => navigate(page)}>{registerLabel(page)}</button>)}
+  return <nav className="privacy-navigation" aria-label="Ansichten für Datenschutzmanagement">
+    <button className="privacy-nav-overview" type="button" aria-current={active === 'privacy_management' ? 'page' : undefined}
+      onClick={() => navigate('privacy_management')}><LayoutDashboard size={16} aria-hidden="true" /> Datenschutzübersicht</button>
+    <div className="privacy-nav-groups">
+      {registerGroups.map((group, index) => <section key={group.title} className="privacy-nav-group"
+        aria-labelledby={`privacy-nav-group-${index}`}>
+        <h2 id={`privacy-nav-group-${index}`}>{group.title}</h2>
+        <div className="privacy-nav-links">
+          {group.pages.map(page => <button key={page} type="button" aria-current={active === page ? 'page' : undefined}
+            aria-label={`${registerLabel(page)} im Datenschutzmanagement`}
+            onClick={() => navigate(page)}>{registerLabel(page)}</button>)}
+        </div>
+      </section>)}
+    </div>
   </nav>;
 }
 

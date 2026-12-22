@@ -1,5 +1,8 @@
 # In Entwicklung · Datenschutzmanagement
 
+- Desktop-Übersicht nach dem Web-Layout mit Schnellaktionen, Kennzahlen, Fristen und gruppierten Registerkarten. Eigene TOM-Ansicht, gegliederte Fachformulare und Kalenderdialoge.
+- Klarer getrennte Hauptgruppen und individuelle Navigationssymbole. Der Mapping-Dialog führt vom Ausgangsobjekt über die Beziehung zum zulässigen Zielobjekt.
+- Formatierte Excel-Tabellen und A4-Druckansichten für die lesbare Weitergabe von GRC- und Datenschutzberichten.
 - Projektweite Datenschutzübersicht im Desktop mit Fallfristen, Wiedervorlagen, Registerstatus und verknüpften Fachobjekten.
 - Datenschutzregister für VVT, DSFA, Betroffenenanfragen, Vorfälle, Auftragsverarbeitung, Drittlandübermittlungen und Löschung. Export des VVT als Excel nach datenschutzrechtlicher Rolle.
 - 13 editierbare Datenschutzvorlagen und synthetische Datenschutzfälle für neu angelegte Desktop-Demos.

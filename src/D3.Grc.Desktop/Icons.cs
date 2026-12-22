@@ -8,7 +8,9 @@ internal enum Glyph
 {
     Dashboard, Requirements, Shield, Risk, RiskMatrix, Supplier, Tasks, Mapping, Evidence, Audit, Finding,
     Ai, Code, Sources, Templates, Documents, Glossary, History, Save, Copy, Close, Settings,
-    Export, Print, Open, Plus, Filter, Reset, Logout, Person, Arrow, Info, Cleanup
+    Export, Print, Open, Plus, Filter, Reset, Logout, Person, Arrow, Info, Cleanup,
+    Nis2, InternalControl, ControlReview, Process, Resilience, Continuity, Contract,
+    Privacy, ProcessingRegister, Tom, ImpactAssessment, Incident, DataTransfer, Retention, Calendar
 }
 
 internal static class Icons
@@ -62,6 +64,21 @@ internal static class Icons
         [Glyph.Person] = "F0 M12,3 A4,4 0 1 1 12,11 A4,4 0 1 1 12,3 Z M12,5 A2,2 0 1 0 12,9 A2,2 0 1 0 12,5 Z M4,21 V18 Q4,13 12,13 Q20,13 20,18 V21 Z M6,19 H18 V18 Q18,15 12,15 Q6,15 6,18 Z",
         [Glyph.Arrow] = "M13,5 L20,12 L13,19 L11.5,17.5 L16,13 H4 V11 H16 L11.5,6.5 Z",
         [Glyph.Info] = "F0 M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M11,7 H13 V9 H11 Z M11,11 H13 V17 H11 Z",
-        [Glyph.Cleanup] = "F0 M3,5 H9 V3 H15 V5 H21 V7 H19 L18,21 H6 L5,7 H3 Z M7,7 L8,19 H16 L17,7 Z M10,9 H11 V17 H10 Z M13,9 H14 V17 H13 Z"
+        [Glyph.Cleanup] = "F0 M3,5 H9 V3 H15 V5 H21 V7 H19 L18,21 H6 L5,7 H3 Z M7,7 L8,19 H16 L17,7 Z M10,9 H11 V17 H10 Z M13,9 H14 V17 H13 Z",
+        [Glyph.Nis2] = "F0 M4,3 H20 V13 Q17,11 13,13 Q9,15 6,13 V22 H4 Z M6,5 V11 Q9,13 13,11 Q16,9 18,10 V5 Z M8,7 H16 V8.5 H8 Z",
+        [Glyph.InternalControl] = "F0 M3,2 H5 V9 H3 Z M3,15 H5 V22 H3 Z M1,9 H7 V15 H1 Z M2.5,10.5 V13.5 H5.5 V10.5 Z M11,2 H13 V5 H11 Z M11,11 H13 V22 H11 Z M9,5 H15 V11 H9 Z M10.5,6.5 V9.5 H13.5 V6.5 Z M19,2 H21 V13 H19 Z M19,19 H21 V22 H19 Z M17,13 H23 V19 H17 Z M18.5,14.5 V17.5 H21.5 V14.5 Z",
+        [Glyph.ControlReview] = "F0 M3,5 H6 V2 H8 V5 H16 V2 H18 V5 H21 V22 H3 Z M5,7 V9 H19 V7 Z M5,11 V20 H19 V11 Z M8,15 L11,18 L16,13 L15,12 L11,16 L9,14 Z",
+        [Glyph.Process] = "F0 M8,2 H16 V8 H8 Z M10,4 V6 H14 V4 Z M11,8 H13 V11 H21 V16 H19 V13 H5 V16 H3 V11 H11 Z M1,16 H7 V22 H1 Z M3,18 V20 H5 V18 Z M9,16 H15 V22 H9 Z M11,18 V20 H13 V18 Z M17,16 H23 V22 H17 Z M19,18 V20 H21 V18 Z M11,13 H13 V16 H11 Z",
+        [Glyph.Resilience] = "M1,12 H5 L8,6 L12,16 L15,9 L18,12 H23 V14 H17 L15.5,12 L12,20 L8,10 L6,14 H1 Z",
+        [Glyph.Continuity] = "M3,12 A9,9 0 0 1 17,5 L19,3 V9 H13 L15.5,6.5 A7,7 0 0 0 5,12 Z M21,12 A9,9 0 0 1 7,19 L5,21 V15 H11 L8.5,17.5 A7,7 0 0 0 19,12 Z",
+        [Glyph.Contract] = "F0 M3,2 H16 V8 H14 V4 H5 V20 H14 V22 H3 Z M7,7 H12 V9 H7 Z M7,12 H12 V14 H7 Z M7,17 H11 V18.5 H7 Z M20,8 L23,11 L16,18 L12,19 L13,15 Z M19,11.5 L14.5,16 L14.2,17 L15.3,16.7 L19.8,12.3 Z",
+        [Glyph.Privacy] = "M2,9 A10,10 0 0 1 22,9 H20 A8,8 0 0 0 4,9 Z M2,11 H4 Q4,16 2,19 L1,18 Q2,15 2,11 Z M5,10 A7,7 0 0 1 19,10 Q19,16 21,19 L19,20 Q17,17 17,10 A5,5 0 0 0 7,10 Q7,16 5,21 L3,20 Q5,16 5,10 Z M8,11 A4,4 0 0 1 16,11 Q16,18 18,21 L16,22 Q14,18 14,11 A2,2 0 0 0 10,11 Q10,18 8,22 L6,21 Q8,18 8,11 Z M11,11 H13 Q13,17 12,22 H10 Q11,16 11,11 Z M20,11 H22 Q22,15 23,16 L21,17 Q20,15 20,11 Z",
+        [Glyph.ProcessingRegister] = "F0 M3,6 A9,4 0 1 1 21,6 V18 A9,4 0 1 1 3,18 Z M5,6 A7,2 0 1 0 19,6 A7,2 0 1 0 5,6 Z M5,9 V12 Q12,16 19,12 V9 Q12,12 5,9 Z M5,14 V17.5 Q12,22 19,17.5 V14 Q12,18 5,14 Z",
+        [Glyph.Tom] = "F0 M4,10 H7 V7 A5,5 0 0 1 17,7 V10 H20 V22 H4 Z M6,12 V20 H18 V12 Z M9,10 H15 V7 A3,3 0 0 0 9,7 Z M11,14 H13 V18 H11 Z",
+        [Glyph.ImpactAssessment] = "F0 M10,2 A8,8 0 1 1 10,18 A8,8 0 1 1 10,2 Z M10,4 A6,6 0 1 0 10,16 A6,6 0 1 0 10,4 Z M9,6 H11 V11 H9 Z M9,12 H11 V14 H9 Z M15,16 L17,15 L23,21 L21,23 Z",
+        [Glyph.Incident] = "F0 M6,8 A6,6 0 0 1 18,8 V13 L21,17 V18 H3 V17 L6,13 Z M8,8 V14 L6.5,16 H17.5 L16,14 V8 A4,4 0 0 0 8,8 Z M9,19 H15 Q14,22 12,22 Q10,22 9,19 Z M3,4 L4.5,5 Q2.5,8 2.5,11 H1 Q1,7 3,4 Z M21,4 Q23,7 23,11 H21.5 Q21.5,8 19.5,5 Z",
+        [Glyph.DataTransfer] = "F0 M12,2 A10,10 0 1 1 12,22 A10,10 0 1 1 12,2 Z M12,4 A8,8 0 1 0 12,20 A8,8 0 1 0 12,4 Z M6,8 H15 L13.5,6.5 L14.5,5.5 L18,9 L14.5,12.5 L13.5,11.5 L15,10 H6 Z M18,14 H9 L10.5,12.5 L9.5,11.5 L6,15 L9.5,18.5 L10.5,17.5 L9,16 H18 Z",
+        [Glyph.Retention] = "F0 M2,4 H22 V10 H20 V21 H4 V10 H2 Z M4,6 V8 H20 V6 Z M6,10 V19 H18 V10 Z M9,12 H15 V14 H9 Z",
+        [Glyph.Calendar] = "F0 M3,5 H6 V2 H8 V5 H16 V2 H18 V5 H21 V22 H3 Z M5,7 V9 H19 V7 Z M5,11 V20 H19 V11 Z M7,13 H10 V15 H7 Z M11,13 H14 V15 H11 Z M15,13 H17 V15 H15 Z M7,16 H10 V18 H7 Z M11,16 H14 V18 H11 Z"
     }.ToDictionary(pair => pair.Key, pair => Geometry.Parse(pair.Value));
 }

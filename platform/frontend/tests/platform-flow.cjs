@@ -52,6 +52,25 @@ async function run() {
     await heading(title).first().waitFor();
   };
 
+  async function checkPrint(title, expected, artifact) {
+    await page.evaluate(() => { window.print = () => {}; });
+    await button("Drucken / PDF").click();
+    await page.emulateMedia({ media: "print" });
+    try {
+      const sheet = page.getByRole("region", { name: "Druckfassung des Berichts" });
+      await sheet.getByRole("heading", { name: title, exact: true }).waitFor();
+      for (const text of expected) await sheet.getByText(text, { exact: true }).first().waitFor();
+      await page.getByRole("navigation", { name: "Arbeitsbereiche" }).waitFor({ state: "hidden" });
+      if (output) {
+        await page.screenshot({ path: path.join(output, artifact + ".png"), fullPage: true });
+        await page.pdf({ path: path.join(output, artifact + ".pdf"), preferCSSPageSize: true });
+      }
+    } finally {
+      await page.emulateMedia({ media: null });
+      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    }
+  }
+
   async function create(nav, singular, code, title, attributes = {}, unit = null, headingLabel = nav) {
     stage = "create " + nav;
     await navigate(nav, headingLabel);
@@ -251,8 +270,10 @@ async function run() {
 
     stage = "management and privacy exports";
     await navigate("Berichte");
+    assert.ok(await button("Drucken / PDF").isDisabled());
     await button("Bericht anzeigen").click();
     await page.getByText(/Registerbestand am/).waitFor();
+    await checkPrint("Managementbericht", [workspaceName, "Registerbestand", "Risikobewertungen"], "management-print");
     await button("Datenschutz").click();
     await button("Bericht anzeigen").click();
     await page.getByText("SMK Microsoft 365", { exact: true }).waitFor();
@@ -267,10 +288,16 @@ async function run() {
     for (const term of ["SMK Personalverwaltung", "SMK Microsoft 365", "SMK Control Wiederanlauf"])
       assert.ok(report.includes(term));
     await screenshot("privacy-report");
+    await checkPrint("Verzeichnis der Verarbeitungstätigkeiten", [
+      workspaceName, "SMK Personalverwaltung", "Zweck und Gegenstand der Verarbeitung", "Zugeordnete Registereinträge"
+    ], "privacy-print");
     console.log("Shared service, asset and TOM in the VVT, privacy export and management report passed.");
 
     stage = "dashboard and responsive navigation";
     const nav = page.getByRole("navigation", { name: "Arbeitsbereiche" });
+    const navigationIcons = await nav.locator("button > svg").evaluateAll(icons =>
+      icons.map(icon => [...icon.children].map(shape => shape.outerHTML).join("")));
+    assert.equal(new Set(navigationIcons).size, navigationIcons.length, "Sidebar destinations have distinct icons");
     await button("Übersicht", nav).click();
     await heading("Register im Überblick").waitFor();
     await button("Assets öffnen, 1 Eintrag").waitFor();
@@ -288,6 +315,15 @@ async function run() {
       "Mobile workspace has page-wide horizontal overflow");
     await screenshot("dashboard-mobile");
     await button("Navigation öffnen").click();
+    await button("Datenschutzmanagement", nav).click();
+    const privacyNav = page.getByRole("navigation", { name: "Ansichten für Datenschutzmanagement" });
+    const lifetime = privacyNav.getByRole("region", { name: "Verträge und Datenlebenszyklus" });
+    await button("Drittlandübermittlungen im Datenschutzmanagement", lifetime).click();
+    await heading("Drittlandübermittlungen").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+      "Mobile privacy navigation has page-wide horizontal overflow");
+    await button("Navigation öffnen").click();
+    assert.equal(await button("Datenschutzmanagement", nav).getAttribute("aria-current"), "location");
     await button("Risiken", nav).click();
     await heading("Risiken").waitFor();
     await button("Navigation öffnen").waitFor();

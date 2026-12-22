@@ -194,8 +194,19 @@ button.link-button:hover:enabled { background: transparent; text-decoration: und
 }
 .tenant-name strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .86rem; }
 .sidebar nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #a5ae9f var(--nav); }
-.nav-group { margin: .45rem 0 1.03rem; }
-.nav-group h2 { padding: .2rem .65rem .45rem; color: var(--brand-taupe); font-size: .75rem; font-weight: 650; letter-spacing: .03em; }
+.nav-group { padding: .48rem .08rem .62rem; }
+.nav-group + .nav-group { border-top: 1px solid var(--border); margin-top: .13rem; }
+.nav-group h2 {
+  margin: 0 .1rem .24rem;
+  padding: .38rem .55rem;
+  border-radius: 6px;
+  background: #eeeee7;
+  color: #4a5348;
+  font-size: .77rem;
+  font-weight: 750;
+  letter-spacing: .025em;
+}
+.nav-group-active h2 { background: #e4eddd; color: var(--accent-dark); }
 .nav-group button {
   width: 100%;
   padding: .46rem .66rem;

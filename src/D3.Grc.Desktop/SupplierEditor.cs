@@ -61,14 +61,7 @@ public sealed partial class MainWindow
         throw new ArgumentException(error);
     }
 
-    private static string SupplierDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-    private static DateOnly ReadSupplierDate(TextBox input, string label)
-    {
-        if (DateOnly.TryParseExact(input.Text?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-            return date;
-        throw new ArgumentException($"{label} im Format JJJJ-MM-TT eingeben.");
-    }
+    private static string SupplierDate(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE"));
 
     private static void PresentSupplierReviews(StackPanel history, Button add, Entry? supplier, IReadOnlyList<SupplierReview> reviews)
     {
@@ -106,18 +99,20 @@ public sealed partial class MainWindow
             MinHeight = 470,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        var reviewedOn = Ui.Input("JJJJ-MM-TT");
-        reviewedOn.Text = SupplierDate(DateOnly.FromDateTime(DateTime.Today));
+        var reviewedOn = new CalendarField("Prüfdatum", allowClear: false)
+        {
+            Value = CalendarField.IsoDate(DateOnly.FromDateTime(DateTime.Today))
+        };
         var reviewer = Ui.Input("Name oder Rolle");
         reviewer.Text = _identity.User;
         reviewer.MaxLength = 240;
         var outcome = SupplierChoices(SupplierRegister.ReviewOutcomeLabels);
-        var nextReview = Ui.Input("JJJJ-MM-TT");
+        var nextReview = new CalendarField("Nächste Prüfung");
         var notes = Ui.Input("Prüfgrundlage, Beobachtungen und vereinbarte Schritte", true);
         notes.MaxLength = 30000;
         var fields = Ui.Stack(
             CompanyColumns(
-                Ui.Field("Prüfdatum *", reviewedOn, "Das tatsächliche Prüfdatum eingeben. Ältere Bewertungen ergänzen die Historie."),
+                Ui.Field("Prüfdatum *", reviewedOn, "Wählen Sie das tatsächliche Prüfdatum. Ältere Bewertungen ergänzen die Historie."),
                 Ui.Field("Geprüft von *", reviewer, "Die prüfende Person oder Rolle für diese Bewertung angeben.")),
             CompanyColumns(
                 Ui.Field("Ergebnis *", outcome, "Die zeitlich neueste Bewertung bestimmt den Status des Lieferanten."),
@@ -158,11 +153,11 @@ public sealed partial class MainWindow
             try
             {
                 var input = new SupplierReviewInput(
-                    ReadSupplierDate(reviewedOn, "Prüfdatum"),
+                    reviewedOn.Date ?? throw new ArgumentException("Wählen Sie das Prüfdatum."),
                     reviewer.Text ?? "",
                     ReadSupplierChoice(outcome, SupplierRegister.ReviewOutcomeLabels, "Bitte ein Ergebnis auswählen."),
                     notes.Text ?? "",
-                    string.IsNullOrWhiteSpace(nextReview.Text) ? null : ReadSupplierDate(nextReview, "Nächste Prüfung"));
+                    nextReview.Date);
                 await _workspace.RecordSupplierReviewAsync(supplier.Id, input);
                 committed = true;
             }

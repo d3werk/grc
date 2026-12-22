@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  Activity, BookOpen, Bot, ChartNoAxesCombined, ChevronRight, ClipboardCheck, FileSignature, Filter, Fingerprint, Grid2X2, HeartPulse, History, LayoutDashboard,
-  LogOut, Menu, Repeat2, ShieldCheck, UsersRound, X
+  Activity, BadgeCheck, BookOpen, Bot, ChartNoAxesCombined, ChevronRight, ClipboardCheck, FileSignature,
+  Filter, Fingerprint, FolderCheck, Grid2X2, HeartPulse, History, KeyRound, LayoutDashboard, ListTree,
+  LogOut, Menu, Repeat2, ScanSearch, ScrollText, Server, SlidersHorizontal, Truck, UsersRound, X
 } from 'lucide-react';
 import { client, errorMessage, readCatalog, readProcessingControlLinks } from './api';
 import type { Kind, KindMetadata, LinkKind } from './api';
@@ -41,15 +42,23 @@ const moduleByKind = new Map<Kind, ModulePage>(
   modulePages.flatMap(page => modules[page].sections.map(section => [section.kind, page] as const))
 );
 
+const registerNavigationIcons: Partial<Record<Kind, typeof LayoutDashboard>> = {
+  it_service: Server,
+  supplier: Truck,
+  requirement: ScrollText,
+  processing_activity: ListTree,
+  dpia: ScanSearch
+};
+
 export const pages = {
   dashboard: { title: 'Übersicht', icon: LayoutDashboard, permission: 'records.read' },
   ...Object.fromEntries(Object.entries(kindInfo).map(([key, item]) =>
-    [key, { title: item.title, icon: item.icon, permission: 'records.read' }])) as Record<Kind, {
+    [key, { title: item.title, icon: registerNavigationIcons[key as Kind] ?? item.icon, permission: 'records.read' }])) as Record<Kind, {
     title: string; icon: typeof LayoutDashboard; permission: string;
   }>,
   risk_matrix: { title: 'Risikomatrix', icon: Grid2X2, permission: 'reviews.read' },
-  evidence: { title: 'Nachweise', icon: ClipboardCheck, permission: 'evidence.read' },
-  tom: { title: 'TOM', icon: ShieldCheck, permission: 'records.read' },
+  evidence: { title: 'Nachweise', icon: FolderCheck, permission: 'evidence.read' },
+  tom: { title: 'TOM', icon: SlidersHorizontal, permission: 'records.read' },
   privacy_management: { title: 'Datenschutzmanagement', icon: Fingerprint, permission: 'records.read' },
   reports: { title: 'Berichte', icon: ChartNoAxesCombined, permission: 'exports.read' },
   people: { title: 'Personen und Verantwortlichkeiten', icon: UsersRound, permission: 'records.read' },
@@ -58,19 +67,19 @@ export const pages = {
   business_continuity: { title: continuityModule.title, icon: HeartPulse, permission: 'records.read' },
   ai_grc: { title: aiModule.title, icon: Bot, permission: 'records.read' },
   contracts: { title: contractModule.title, icon: FileSignature, permission: 'records.read' },
-  access: { title: 'Zugriffsverwaltung', icon: UsersRound, permission: 'iam.manage' },
+  access: { title: 'Zugriffsverwaltung', icon: KeyRound, permission: 'iam.manage' },
   audit: { title: 'Audit-Protokoll', icon: History, permission: 'audit.read' }
 };
 export type Page = keyof typeof pages;
 type Route = { page: Page; id?: string; create?: boolean; evidenceTarget?: { kind: Kind; id: string; upload: boolean } };
 
-const groups: { title: string; items: Page[] }[] = [
-  { title: 'Arbeitsbereich', items: ['dashboard', 'reports'] },
-  { title: 'Basisregister', items: ['org_unit', 'people', 'asset', 'business_process', 'it_service', 'supplier'] },
-  { title: 'Governance und IKS', items: ['risk', 'risk_matrix', 'control', 'measure', 'evidence', 'framework_version', 'requirement'] },
-  { title: 'Fachmodule', items: modulePages },
-  { title: 'Datenschutz', items: ['privacy_management', 'processing_activity', 'tom', 'dpia'] },
-  { title: 'Administration', items: ['access', 'audit'] }
+const groups: { id: string; title: string; items: Page[] }[] = [
+  { id: 'workspace', title: 'Arbeitsbereich', items: ['dashboard', 'reports'] },
+  { id: 'inventory', title: 'Basisregister', items: ['org_unit', 'people', 'asset', 'business_process', 'it_service', 'supplier'] },
+  { id: 'governance', title: 'Governance und IKS', items: ['risk', 'risk_matrix', 'control', 'measure', 'evidence', 'framework_version', 'requirement'] },
+  { id: 'modules', title: 'Fachmodule', items: modulePages },
+  { id: 'privacy', title: 'Datenschutz', items: ['privacy_management', 'processing_activity', 'tom', 'dpia'] },
+  { id: 'administration', title: 'Administration', items: ['access', 'audit'] }
 ];
 
 const shortNames: Partial<Record<Page, string>> = {
@@ -175,7 +184,8 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
           records={rows} write={can('evidence.write')} targetId={target?.id} startUpload={target?.upload}
           onBack={target ? () => navigate(target.kind, target.id) : undefined} />;
       }
-      case 'reports': return <Reports key={scope} api={api} scope={scope} catalogRead={can('records.read')} navigate={navigate} />;
+      case 'reports': return <Reports key={scope} api={api} scope={scope} tenantName={session.profile.tenant_name}
+        contextLabel={contextLabel} catalogRead={can('records.read')} navigate={navigate} />;
       case 'access': return <Access api={api} />;
       case 'audit': return <AuditLog api={api} canReadMembers={can('iam.manage')} />;
       case 'people': return <Organization key={scope} api={api} rows={rows} scope={scope}
@@ -229,16 +239,21 @@ export function Workspace({ session, sessions, onConnect, onSwitch, onLogout }: 
       <div className="tenant-name"><BookOpen size={16} aria-hidden="true" /><strong title={session.profile.tenant_name}>{session.profile.tenant_name}</strong></div>
       <nav aria-label="Arbeitsbereiche">{groups.map(group => {
         const items = group.items.filter(allowed);
-        return items.length ? <div className="nav-group" key={group.title}><h2>{group.title}</h2>
+        const groupActive = items.includes(route.page) || Boolean(modulePage && items.includes(modulePage)) ||
+          (group.id === 'privacy' && Boolean(privacyRegister));
+        return items.length ? <section className={`nav-group${groupActive ? ' nav-group-active' : ''}`}
+            key={group.id} aria-labelledby={`nav-group-${group.id}`}>
+          <h2 id={`nav-group-${group.id}`}>{group.title}</h2>
           {items.map(page => {
             const Icon = pages[page].icon;
             const active = route.page === page || modulePage === page;
-            return <button key={page} type="button" className={active ? 'current' : ''}
-              aria-current={active ? 'page' : undefined} onClick={() => navigate(page)}>
+            const privacyParent = page === 'privacy_management' && Boolean(privacyRegister) && !items.includes(route.page);
+            return <button key={page} type="button" className={active || privacyParent ? 'current' : ''}
+              aria-current={active ? 'page' : privacyParent ? 'location' : undefined} onClick={() => navigate(page)}>
               <Icon size={18} aria-hidden="true" /> {shortNames[page] ?? pages[page].title}</button>;
-          })}</div> : null;
+          })}</section> : null;
       })}</nav>
-      <div className="sidebar-footer"><ShieldCheck size={17} aria-hidden="true" /> {roles[session.profile.role]}</div>
+      <div className="sidebar-footer"><BadgeCheck size={17} aria-hidden="true" /> {roles[session.profile.role]}</div>
     </aside>
     <div className="workspace-area">
       <header className="topbar">

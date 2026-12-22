@@ -1,65 +1,9 @@
 using System.Globalization;
-using System.IO.Compression;
-using System.Net;
-using System.Text;
-using System.Xml.Linq;
 using Microsoft.Data.Sqlite;
 using static D3.Grc.Core.Database;
+
 namespace D3.Grc.Core;
-public static class ExcelExport
-{
-    private static readonly XNamespace S="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-    private static readonly XNamespace R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-    private static readonly XNamespace P="http://schemas.openxmlformats.org/package/2006/relationships";
-    private static readonly XNamespace C="http://schemas.openxmlformats.org/package/2006/content-types";
-    private static readonly HashSet<string> NumberHeaders = new(StringComparer.Ordinal)
-    {
-        "Anzahl", "Aktuelle Version", "Zuletzt veröffentlichte Version", "Risikodatensatzversion",
-        "Eintritt (Ausgangsrisiko)", "Auswirkung (Ausgangsrisiko)", "Risikowert (Ausgangsrisiko)",
-        "Eintritt (Restrisiko)", "Auswirkung (Restrisiko)", "Risikowert (Restrisiko)"
-    };
-    private static readonly HashSet<string> DateHeaders = new(StringComparer.Ordinal)
-        { "Termin", "Gültig bis", "Erhoben", "Prüfdatum", "Nächste Prüfung", "Geändert am (UTC)", "Bewertungsstichtag" };
-    private static string Clean(string value)=>new(value.Where(ch=>ch=='\t'||ch=='\n'||ch=='\r'||ch>=32).Take(32767).ToArray());
-    private static string Column(int n){var text="";do{text=(char)('A'+n%26)+text;n=n/26-1;}while(n>=0);return text;}
-    public static byte[] Build(IReadOnlyList<ExportSheet> sheets)
-    {
-        if(sheets.Count is <1 or >100||sheets.Any(s=>s.Headers.Length is <1 or >100||s.Rows.Count>100000))throw new ArgumentException("Exportumfang überschritten.");
-        using var output=new MemoryStream();using(var zip=new ZipArchive(output,ZipArchiveMode.Create,true)){
-            void Part(string name,XElement xml){var entry=zip.CreateEntry(name,CompressionLevel.Fastest);using var stream=entry.Open();new XDocument(new XDeclaration("1.0","utf-8","yes"),xml).Save(stream);}
-            var types=new XElement(C+"Types",new XElement(C+"Default",new XAttribute("Extension","rels"),new XAttribute("ContentType","application/vnd.openxmlformats-package.relationships+xml")),new XElement(C+"Default",new XAttribute("Extension","xml"),new XAttribute("ContentType","application/xml")),new XElement(C+"Override",new XAttribute("PartName","/xl/workbook.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")),new XElement(C+"Override",new XAttribute("PartName","/xl/styles.xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml")));
-            Part("_rels/.rels",new XElement(P+"Relationships",new XElement(P+"Relationship",new XAttribute("Id","rId1"),new XAttribute("Type",R.NamespaceName+"/officeDocument"),new XAttribute("Target","xl/workbook.xml"))));
-            var bookSheets=new XElement(S+"sheets");var relations=new XElement(P+"Relationships");
-            for(int i=0;i<sheets.Count;i++){
-                var sheet=sheets[i];var index=i+1;var name=new string(sheet.Name.Where(ch=>!"[]:*?/\\".Contains(ch)).Take(25).ToArray());if(name=="")name="Blatt";name=index+" "+name;
-                bookSheets.Add(new XElement(S+"sheet",new XAttribute("name",name),new XAttribute("sheetId",index),new XAttribute(R+"id","rId"+index)));
-                relations.Add(new XElement(P+"Relationship",new XAttribute("Id","rId"+index),new XAttribute("Type",R.NamespaceName+"/worksheet"),new XAttribute("Target","worksheets/sheet"+index+".xml")));
-                types.Add(new XElement(C+"Override",new XAttribute("PartName","/xl/worksheets/sheet"+index+".xml"),new XAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml")));
-                var data=new XElement(S+"sheetData");var rows=new[]{sheet.Headers}.Concat(sheet.Rows).ToList();
-                for(int row=0;row<rows.Count;row++){
-                    var line=new XElement(S+"row",new XAttribute("r",row+1));
-                    for(int col=0;col<sheet.Headers.Length;col++){
-                        var value=col<rows[row].Length?rows[row][col]:"";var cell=new XElement(S+"c",new XAttribute("r",Column(col)+(row+1)),new XAttribute("s",row==0?1:0));
-                        if(row>0&&NumberHeaders.Contains(sheet.Headers[col])&&int.TryParse(value,NumberStyles.Integer,CultureInfo.InvariantCulture,out var number))cell.Add(new XElement(S+"v",number));
-                        else if(row>0&&DateHeaders.Contains(sheet.Headers[col])&&DateTime.TryParse(value,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out var date)&&date.Year>=1900){cell.SetAttributeValue("s",2);cell.Add(new XElement(S+"v",date.ToOADate().ToString(CultureInfo.InvariantCulture)));}
-                        else{cell.SetAttributeValue("t","inlineStr");cell.Add(new XElement(S+"is",new XElement(S+"t",new XAttribute(XNamespace.Xml+"space","preserve"),Clean(value))));}line.Add(cell);
-                    }data.Add(line);
-                }
-                var end=Column(sheet.Headers.Length-1)+(sheet.Rows.Count+1);Part("xl/worksheets/sheet"+index+".xml",new XElement(S+"worksheet",new XElement(S+"dimension",new XAttribute("ref","A1:"+end)),new XElement(S+"sheetViews",new XElement(S+"sheetView",new XAttribute("workbookViewId",0),new XElement(S+"pane",new XAttribute("ySplit",1),new XAttribute("topLeftCell","A2"),new XAttribute("activePane","bottomLeft"),new XAttribute("state","frozen")))),new XElement(S+"cols",new XElement(S+"col",new XAttribute("min",1),new XAttribute("max",sheet.Headers.Length),new XAttribute("width",28),new XAttribute("customWidth",1))),data,new XElement(S+"autoFilter",new XAttribute("ref","A1:"+end))));
-            }
-            relations.Add(new XElement(P+"Relationship",new XAttribute("Id","styles"),new XAttribute("Type",R.NamespaceName+"/styles"),new XAttribute("Target","styles.xml")));
-            Part("xl/workbook.xml",new XElement(S+"workbook",new XAttribute(XNamespace.Xmlns+"r",R),bookSheets));Part("xl/_rels/workbook.xml.rels",relations);Part("[Content_Types].xml",types);
-            Part("xl/styles.xml",XElement.Parse("""
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF486E31"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>
-"""));
-        }return output.ToArray();
-    }
-    public static string Html(string title,IReadOnlyList<ExportSheet> sheets)
-    {
-        static string E(string s)=>WebUtility.HtmlEncode(s);var b=new StringBuilder("<!doctype html><html lang='de'><meta charset='utf-8'><title>GRC-Bericht</title><style>body{font:12px system-ui;color:#26332d;margin:24px}h1,h2{color:#486e31}table{border-collapse:collapse;width:100%;margin:20px 0}td,th{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}thead{display:table-header-group}@page{size:A4 landscape;margin:12mm}@media print{button{display:none}tr{break-inside:avoid}}</style><button onclick='window.print()'>Drucken / PDF</button><h1>");b.Append(E(title)).Append("</h1><p>Klartextbericht · keine Konformitätsbescheinigung</p>");
-        foreach(var s in sheets){b.Append("<h2>").Append(E(s.Name)).Append("</h2><table><thead><tr>");foreach(var h in s.Headers)b.Append("<th>").Append(E(h)).Append("</th>");b.Append("</tr></thead><tbody>");foreach(var row in s.Rows){b.Append("<tr>");foreach(var cell in row)b.Append("<td>").Append(E(cell)).Append("</td>");b.Append("</tr>");}b.Append("</tbody></table>");}return b.Append("</html>").ToString();
-    }
-}
+
 public sealed partial class Workspace
 {
     public Task<List<ExportSheet>> ExportSnapshotAsync(string topic,string scope,string search)=>Read(c=>{

@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { ArrowRight, ChartNoAxesCombined, ClipboardCheck, Download, Fingerprint, LayoutDashboard, Network, TriangleAlert } from 'lucide-react';
-import type { Client, DashboardData, Kind, Status } from './api';
+import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { ArrowRight, ChartNoAxesCombined, ClipboardCheck, Download, Fingerprint, LayoutDashboard, Network, Printer, TriangleAlert } from 'lucide-react';
+import type { Client, DashboardData, Kind } from './api';
 import { download, errorMessage, query } from './api';
 import { kindInfo, statusLabels } from './Catalog';
+import { ReportPrint } from './ReportPrint';
+import type { PrintableReport, PrivacyReportData } from './ReportPrint';
 import type { Page } from './Workspace';
 import { dateLabel, Empty, Help, Loading, Notice, useData } from './ui';
 
@@ -88,27 +91,32 @@ export function Dashboard({ api, scope, contextLabel, permissions, navigate }: {
   </section>;
 }
 
-interface PrivacyReportData {
-  scope: string | null;
-  as_of: string;
-  activities: {
-    id: string;
-    code: string;
-    title: string;
-    scope: string;
-    status: Status;
-    owner: string;
-    attributes: Record<string, string>;
-    relations: { relation: string; id: string; kind: Kind; code: string; title: string; scope: string; status: Status }[];
-  }[];
-}
-
-export function Reports({ api, scope, catalogRead, navigate }: { api: Client; scope: string; catalogRead: boolean; navigate: Navigate }) {
+export function Reports({ api, scope, tenantName, contextLabel, catalogRead, navigate }: {
+  api: Client; scope: string; tenantName: string; contextLabel: string; catalogRead: boolean; navigate: Navigate;
+}) {
   const [selected, setSelected] = useState<'management' | 'privacy'>('management');
   const [management, setManagement] = useState<DashboardData>();
   const [privacy, setPrivacy] = useState<PrivacyReportData>();
+  const [printable, setPrintable] = useState<PrintableReport>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const hasReport = selected === 'privacy' ? Boolean(privacy) : Boolean(management);
+
+  useEffect(() => {
+    const clearPrint = () => setPrintable(undefined);
+    window.addEventListener('afterprint', clearPrint);
+    return () => window.removeEventListener('afterprint', clearPrint);
+  }, []);
+
+  function printReport() {
+    const report: PrintableReport | undefined = selected === 'privacy'
+      ? privacy && { kind: 'privacy', data: privacy }
+      : management && { kind: 'management', data: management };
+    if (!report) return;
+    flushSync(() => setPrintable(report));
+    window.print();
+  }
+
   async function getReport(format: 'json' | 'csv') {
     setPending(true);
     setError('');
@@ -124,9 +132,9 @@ export function Reports({ api, scope, catalogRead, navigate }: { api: Client; sc
     }
   }
 
-  return <section className="page">
+  return <section className="page report-page">
     <header className="page-heading"><div className="heading-text"><span className="glyph"><ChartNoAxesCombined aria-hidden="true" /></span>
-      <div><h1>Berichte</h1><p>Berichtsstand für den ausgewählten Geltungsbereich abrufen oder als CSV speichern.</p></div></div></header>
+      <div><h1>Berichte</h1><p>Berichte für den gewählten Geltungsbereich abrufen, drucken oder als CSV speichern.</p></div></div></header>
     <div className="actions report-switch" role="group" aria-label="Berichtsauswahl">
       <button type="button" aria-pressed={selected === 'management'} disabled={pending} onClick={() => { setSelected('management'); setError(''); }}>
         <ChartNoAxesCombined size={17} aria-hidden="true" /> Management</button>
@@ -135,6 +143,8 @@ export function Reports({ api, scope, catalogRead, navigate }: { api: Client; sc
     <section className="panel report-panel">
       <div className="panel-title"><h2>{selected === 'privacy' ? 'Datenschutzbericht' : 'Managementbericht'}</h2>
         <div className="actions"><button type="button" disabled={pending} onClick={() => void getReport('json')}>Bericht anzeigen</button>
+          <button type="button" disabled={pending || !hasReport} onClick={printReport}
+            title={hasReport ? undefined : 'Zeigen Sie zuerst den Bericht an.'}><Printer size={17} aria-hidden="true" /> Drucken / PDF</button>
           <button type="button" className="primary" disabled={pending} onClick={() => void getReport('csv')}><Download size={17} aria-hidden="true" /> CSV speichern</button></div></div>
       {error && <Notice message={error} />}
       {pending && <Loading />}
@@ -159,5 +169,6 @@ export function Reports({ api, scope, catalogRead, navigate }: { api: Client; sc
                     {relation.title}</button> : relation.title}</li>)}</ul> : '–'}</td></tr>)}</tbody>
           </table></div>)}
     </section>
+    {printable && <ReportPrint report={printable} tenantName={tenantName} contextLabel={contextLabel} />}
   </section>;
 }

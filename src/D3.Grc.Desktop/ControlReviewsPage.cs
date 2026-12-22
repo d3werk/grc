@@ -165,8 +165,10 @@ public sealed partial class MainWindow
         owner.MaxLength = 240;
         var months = Ui.Input("1 bis 60");
         months.Text = (item.Schedule?.IntervalMonths ?? suggestedMonths ?? 12).ToString(CultureInfo.InvariantCulture);
-        var date = Ui.Input("JJJJ-MM-TT");
-        date.Text = item.Schedule?.NextReviewOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+        var date = new CalendarField("Nächste Prüfung", allowClear: false)
+        {
+            Value = item.Schedule is { } schedule ? CalendarField.IsoDate(schedule.NextReviewOn) : ""
+        };
         var reason = Ui.Input("Begründung für die Planung oder Änderung", true);
         int interval = 0;
         DateOnly due = default;
@@ -175,8 +177,9 @@ public sealed partial class MainWindow
             if (string.IsNullOrWhiteSpace(owner.Text) || string.IsNullOrWhiteSpace(reason.Text))
                 return "Zuständigkeit und Begründung angeben.";
             if (!int.TryParse(months.Text, out interval) || interval is < 1 or > 60 ||
-                !DateOnly.TryParseExact(date.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out due))
-                return "Prüfturnus (1 bis 60 Monate) und Datum (JJJJ-MM-TT) prüfen.";
+                date.Date is not { } selectedDate)
+                return "Geben Sie einen Prüfturnus von 1 bis 60 Monaten an und wählen Sie den nächsten Prüftermin.";
+            due = selectedDate;
             return null;
         }
         var fields = Ui.Stack(Ui.Secondary(EntryLabel(item.Control)), Ui.Field("Verantwortung *", owner),
@@ -196,8 +199,10 @@ public sealed partial class MainWindow
             await OpenControlReviewPlannerAsync(item.Control.Id);
             return;
         }
-        var date = Ui.Input("JJJJ-MM-TT");
-        date.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var date = new CalendarField("Durchgeführt am", allowClear: false)
+        {
+            Value = CalendarField.IsoDate(DateOnly.FromDateTime(DateTime.Today))
+        };
         var outcome = Ui.Combo();
         outcome.ItemsSource = Workspace.ControlReviewOutcomes;
         var notes = Ui.Input("Stichprobe, Beobachtung und Folgeschritt", true);
@@ -208,9 +213,10 @@ public sealed partial class MainWindow
         DateOnly reviewedOn = default;
         string? Validate()
         {
-            if (!DateOnly.TryParseExact(date.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out reviewedOn) ||
+            if (date.Date is not { } selectedDate ||
                 outcome.SelectedItem is not string result || string.IsNullOrWhiteSpace(notes.Text))
                 return "Prüfdatum, Ergebnis und tatsächliche Beobachtung angeben.";
+            reviewedOn = selectedDate;
             return result == "Wirksam" && (evidence.SelectedItem as Choice)?.Id == "" ? "Einen gültigen Nachweis auswählen." : null;
         }
         var fields = Ui.Stack(Ui.Secondary(EntryLabel(item.Control)), CompanyColumns(Ui.Field("Durchgeführt am *", date),

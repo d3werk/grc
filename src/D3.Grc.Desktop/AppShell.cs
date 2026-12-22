@@ -25,29 +25,30 @@ public sealed partial class MainWindow
         ["Audit"] = ("Audits", Glyph.Audit),
         ["Finding"] = ("Findings", Glyph.Finding),
         ["AiSystem"] = ("KI-Systeme", Glyph.Ai),
-        ["ProcessOverview"] = ("Prozessmanagement", Glyph.Mapping),
+        ["ProcessOverview"] = ("Prozessmanagement", Glyph.Process),
         ["BusinessProcess"] = ("Geschäftsprozesse", Glyph.Mapping),
         ["InternalAudit"] = ("Interne Audits", Glyph.Audit),
-        ["InternalControl"] = ("Internes Kontrollsystem", Glyph.Shield),
-        ["ControlReviews"] = ("Kontrollprüfungen", Glyph.Tasks),
-        ["Nis2"] = ("NIS2-Maßnahmen", Glyph.Requirements),
-        ["PrivacyOverview"] = ("Datenschutzmanagement", Glyph.Shield),
-        [PrivacyProcessing.Processing] = ("Verarbeitungsverzeichnis", Glyph.Documents),
-        [PrivacyProcessing.Assessment] = ("Datenschutz-Folgenabschätzungen", Glyph.Risk),
+        ["InternalControl"] = ("Internes Kontrollsystem", Glyph.InternalControl),
+        ["ControlReviews"] = ("Kontrollprüfungen", Glyph.ControlReview),
+        ["Nis2"] = ("NIS2-Maßnahmen", Glyph.Nis2),
+        ["PrivacyOverview"] = ("Datenschutzmanagement", Glyph.Privacy),
+        [PrivacyProcessing.Processing] = ("Verarbeitungsverzeichnis", Glyph.ProcessingRegister),
+        ["PrivacyTom"] = ("TOM", Glyph.Tom),
+        [PrivacyProcessing.Assessment] = ("Datenschutz-Folgenabschätzungen", Glyph.ImpactAssessment),
         [PrivacyCases.Request] = ("Betroffenenanfragen", Glyph.Person),
-        [PrivacyCases.Incident] = ("Datenschutzvorfälle", Glyph.Finding),
+        [PrivacyCases.Incident] = ("Datenschutzvorfälle", Glyph.Incident),
         [PrivacyProviders.Processor] = ("Auftragsverarbeitung", Glyph.Supplier),
-        [PrivacyProviders.Transfer] = ("Drittlandübermittlungen", Glyph.Mapping),
-        [PrivacyProviders.Retention] = ("Löschung & Aufbewahrung", Glyph.Tasks),
+        [PrivacyProviders.Transfer] = ("Drittlandübermittlungen", Glyph.DataTransfer),
+        [PrivacyProviders.Retention] = ("Löschung & Aufbewahrung", Glyph.Retention),
         ["AiOverview"] = ("AI-GRC", Glyph.Ai),
-        ["ResilienceOverview"] = ("Operationelle Resilienz", Glyph.Risk),
+        ["ResilienceOverview"] = ("Operationelle Resilienz", Glyph.Resilience),
         ["ResilienceService"] = ("Kritische Geschäftsdienste", Glyph.Risk),
         ["ResilienceScenario"] = ("Szenariotests", Glyph.Audit),
-        ["ContinuityOverview"] = ("Business Continuity", Glyph.Tasks),
+        ["ContinuityOverview"] = ("Business Continuity", Glyph.Continuity),
         ["ContinuityBia"] = ("Business-Impact-Analysen", Glyph.RiskMatrix),
         ["ContinuityPlan"] = ("Wiederanlaufpläne", Glyph.Documents),
         ["ContinuityExercise"] = ("Notfallübungen", Glyph.Audit),
-        ["ContractsOverview"] = ("Vertragsmanagement", Glyph.Documents),
+        ["ContractsOverview"] = ("Vertragsmanagement", Glyph.Contract),
         ["Contract"] = ("Vertragsregister", Glyph.Documents),
         ["OssComponent"] = ("Open Source", Glyph.Code),
         ["Documents"] = ("Dokumente", Glyph.Documents),
@@ -64,8 +65,9 @@ public sealed partial class MainWindow
     [
         ("Arbeitsbereich", ["Dashboard", "Documents"]),
         ("Governance und Risiken", ["Nis2", "Requirement", "Control", "Risk", "RiskMatrix", "Measure", "Mappings"]),
+        ("Datenschutz", ["PrivacyOverview", PrivacyProcessing.Processing, "PrivacyTom", PrivacyProcessing.Assessment]),
         ("Prüfung und Nachweise", ["Evidence", "InternalAudit", "InternalControl", "ControlReviews"]),
-        ("Fachmodule", ["PrivacyOverview", "ProcessOverview", "ResilienceOverview", "ContinuityOverview", "AiOverview", "ContractsOverview"]),
+        ("Fachmodule", ["ProcessOverview", "ResilienceOverview", "ContinuityOverview", "AiOverview", "ContractsOverview"]),
         ("Register", ["Supplier", "OssComponent"]),
         ("Wissen und Verlauf", ["Sources", "Templates", "Glossary", "Journal"])
     ];
@@ -168,7 +170,7 @@ public sealed partial class MainWindow
                 if (next == _topicId || !await CanLeaveFormAsync())
                     return;
                 _topicId = next;
-                if (next != PrivacyProcessing.Topic && (_page == "PrivacyOverview" || IsPrivacyRegister(_page)))
+                if (next != PrivacyProcessing.Topic && IsPrivacyNavigationPage(_page))
                     _page = "Dashboard";
                 _statusFilter = "";
                 await Render();
@@ -230,33 +232,43 @@ public sealed partial class MainWindow
     private void AddShellNavigation()
     {
         _navigation.Clear();
-        var nav = new StackPanel { Spacing = 2 };
+        var nav = new StackPanel { Spacing = 8 };
         foreach (var group in NavigationGroups)
         {
-            var heading = Ui.Text(group.Title, 11, true);
+            var groupItems = new StackPanel { Spacing = 2 };
+            var heading = Ui.Heading(group.Title, 12, 2);
             heading.Foreground = Ui.NavMuted;
-            heading.Margin = new Thickness(9, 9, 0, 4);
-            nav.Children.Add(heading);
+            heading.Margin = new Thickness(9, 0, 5, 5);
+            groupItems.Children.Add(heading);
             foreach (var page in group.Pages)
             {
                 var (title, glyph) = PageDefinitions[page];
-                var item = Button(title, async () =>
+                var label = page == PrivacyProcessing.Assessment ? "Folgenabschätzungen" : title;
+                var item = Button(label, async () =>
                 {
+                    if (IsPrivacyNavigationPage(page))
+                    {
+                        await OpenPrivacyViewAsync(page);
+                        return;
+                    }
                     if (!await CanLeaveFormAsync())
                         return;
                     _page = page;
-                    if (page == "PrivacyOverview" && _topicId != PrivacyProcessing.Topic)
-                    {
-                        _topicId = PrivacyProcessing.Topic;
-                        _search.Text = _searchValue = "";
-                    }
                     _statusFilter = "";
                     await Render();
                 }, glyph: glyph);
+                AutomationProperties.SetName(item, title);
                 StyleNavButton(item);
                 _navigation.Add(page, item);
-                nav.Children.Add(item);
+                groupItems.Children.Add(item);
             }
+            nav.Children.Add(new Border
+            {
+                BorderBrush = Ui.Line,
+                BorderThickness = new Thickness(0, nav.Children.Count > 0 ? 1 : 0, 0, 0),
+                Padding = new Thickness(0, 8, 0, 0),
+                Child = groupItems
+            });
         }
 
         var cleanup = Button("Arbeitskopien bereinigen", async () =>
@@ -340,12 +352,16 @@ public sealed partial class MainWindow
             action.IsVisible = _workspace.IsOpen;
         foreach (var action in _projectOpeningActions)
             action.IsVisible = !_workspace.IsOpen;
+        var activePage = IsPrivacyNavigationPage(_page) && !_navigation.ContainsKey(_page) ? "PrivacyOverview" : _page;
         foreach (var (page, item) in _navigation)
         {
-            var active = _workspace.IsOpen && (page == _page || page == "PrivacyOverview" && IsPrivacyRegister(_page));
+            var active = _workspace.IsOpen && page == activePage;
             item.IsEnabled = _workspace.IsOpen;
             item.Classes.Set("grc-current", active);
             TintNavButton(item, active ? Ui.NavSelectedText : _workspace.IsOpen ? Ui.NavText : Ui.NavMuted);
         }
     }
+
+    private static bool IsPrivacyNavigationPage(string page) =>
+        page is "PrivacyOverview" or "PrivacyTom" || IsPrivacyRegister(page);
 }

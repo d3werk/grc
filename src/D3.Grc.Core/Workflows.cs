@@ -36,9 +36,16 @@ public sealed partial class Workspace
     public async Task LinkAsync(string from,string to,string type,string source,string coverage,string scope,string reason)=>await Change("MappingCreated",from,JsonSerializer.Serialize(new{to,type,source,coverage,scope,reason}),(c,t)=>{
         Reason(reason);if(!LinkTypes.TryGetValue(type,out var pair)||!new[]{"Teilweise","Vollständig","Unterstützend"}.Contains(coverage))throw new ArgumentException("Beziehung/Abdeckung ungültig.");var a=Get(c,t,from);var b=Get(c,t,to);RequireKind(a,pair.From);RequireKind(b,pair.To);
         if(IsWorkflowLocked(a)||IsWorkflowLocked(b))throw new ArgumentException("Abgeschlossene Datensätze sind gesperrt.");
+        if (from == to)
+            throw new ArgumentException("Ein Datensatz kann nicht mit sich selbst verknüpft werden.");
+        if (Scalar(c, t, "SELECT Id FROM Links WHERE SourceRecordId=$p0 AND TargetRecordId=$p1 AND Type=$p2", from, to, type) != "")
+            throw new ArgumentException("Diese Zuordnung ist bereits vorhanden.");
         if (type == ProcessModule.ParentType)
             ValidateProcessLink(c, t, a, b);
         var sourceAllowed=Scalar(c,t,"SELECT SourceId FROM RecordSources WHERE RecordId=$p0 AND SourceId=$p1",from,source)!=""||source==a.SourceId;if(!sourceAllowed)throw new ArgumentException("Quellenbezug zuerst am Ausgangsobjekt begründet ergänzen.");
+        if (type == Nis2Mapping.LinkType && source == Nis2Mapping.Directive &&
+            !HasNis2MappingScope(a, b, scope) && IsNis2PackageRequirement(c, t, a.Id))
+            throw new ArgumentException("Eine NIS2-Zuordnung erfordert einen konkreten, gemeinsamen Geltungsbereich für Anforderung und Control.");
         var id=Guid.NewGuid().ToString("N");Exec(c,t,"INSERT INTO Links VALUES($p0,$p1,$p2,$p3,$p4,$p5)",id,from,to,type,reason,source);Exec(c,t,"INSERT INTO MappingAssessments VALUES($p0,$p1,$p2,'Bestätigt')",id,coverage,scope);return true;
     });
     public async Task UnlinkAsync(string id)=>await Change("MappingRemoved",id,"Benutzerbestätigung",(c,t)=>{
