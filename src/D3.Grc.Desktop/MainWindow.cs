@@ -205,6 +205,7 @@ public sealed partial class MainWindow:Window
                 "ControlReviews" => await ControlReviewsPage(),
                 "Nis2" => await Nis2Page(),
                 "PrivacyOverview" => await PrivacyOverviewPage(),
+                "PrivacyTom" => await PrivacyTomPage(),
                 "ResilienceOverview" => await ResilienceOverviewPage(),
                 "ContinuityOverview" => await ContinuityOverviewPage(),
                 "AiOverview" => await AiOverviewPage(),
@@ -301,6 +302,9 @@ public sealed partial class MainWindow:Window
         _showResidualRiskMatrix = false;
         _nis2PackageKey = "21a";
         _nis2Scope = "";
+        _requestedModuleEntryId = null;
+        _requestedModuleCreate = false;
+        _requestedMappingEntryId = null;
         _scope.ItemsSource = null;
         _search.Text = "";
     }

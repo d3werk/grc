@@ -2,13 +2,13 @@
 
 ## Web-Plattform 0.12.0
 
-Der neue Web-Arbeitsbereich führt Organisation, Assets und IT-Dienste, Risiken, Controls, Maßnahmen und Nachweise in einem gemeinsamen Bestand. Das Datenschutzregister kann denselben Dienst und Control verwenden. Anmeldung, Rollen und befristete Beratungsmandate grenzen den Zugriff ein. Management- und Datenschutzberichte lassen sich gefiltert abrufen und als CSV exportieren.
+Der neue Web-Arbeitsbereich führt Organisation, Assets und IT-Dienste, Risiken, Controls, Maßnahmen und Nachweise in einem gemeinsamen Bestand. Das Datenschutzregister kann denselben Dienst und Control verwenden. Anmeldung, Rollen und befristete Beratungsmandate grenzen den Zugriff ein. Management- und Datenschutzberichte lassen sich gefiltert abrufen, als CSV exportieren und über eine A4-Druckansicht als PDF speichern.
 
 Längere Fachtexte lassen sich mit dem Rich-Text-Editor bearbeiten. Über die Mandantenauswahl kann ein weiteres Konto verbunden und anschließend innerhalb der laufenden Browsersitzung gewechselt werden. Docker Compose startet Browserportal, FastAPI und PostgreSQL für die lokale Erprobung. [Start und erste Arbeitsstrecke](platform/README.md) · [Architektur und Berechtigungen](docs/PLATTFORM-ARCHITEKTUR.md) · [Prüfbericht 0.12.0](docs/PRUEFBERICHT-0.12.0.md)
 
 ## Desktop
 
-Unter **Datenschutzmanagement** finden Sie die projektweite Übersicht über Verarbeitungen, Folgenabschätzungen, Betroffenenanfragen, Vorfälle, Auftragsverarbeitung, Drittlandübermittlungen und Löschregeln. Das Verarbeitungsverzeichnis nutzt bestehende Controls als TOM und lässt sich mit getrennten Blättern für die datenschutzrechtlichen Rollen als Excel-Datei ausgeben. [Arbeitsabläufe und Fristen](docs/ANWENDERHANDBUCH.md#21-datenschutzmanagement)
+Unter **Datenschutzmanagement** finden Sie die projektweite Übersicht mit vier Kennzahlen, Fristen, Bearbeitungsstand und drei Gruppen für die Fachregister. Anfragen und Vorfälle lassen sich direkt erfassen. Die Register führen durch die fachlichen Bearbeitungsschritte und bieten einen Kalender für Datumsangaben. Das Verarbeitungsverzeichnis nutzt bestehende Controls als TOM und lässt sich mit getrennten Blättern für die datenschutzrechtlichen Rollen als Excel-Datei ausgeben. [Arbeitsabläufe und Fristen](docs/ANWENDERHANDBUCH.md#21-datenschutzmanagement)
 
 Der Unternehmensassistent öffnet sich nach der ersten lokalen Anmeldung. Er schlägt je nach Unternehmensart passende Merkmale und Themen vor. Im Desktop-Menü stehen ein Mandanten-Dropdown, verschlüsselter Einzelexport, Gesamtsicherung und Wiederherstellung bereit. Die Demo **Nordlicht Service GmbH** enthält synthetische Prozesse, Risiken, Prüfungen, Controls, Resilienztests, BCM-Übungen, KI-Systeme und Verträge. [Anwenderhandbuch](docs/ANWENDERHANDBUCH.md)
 

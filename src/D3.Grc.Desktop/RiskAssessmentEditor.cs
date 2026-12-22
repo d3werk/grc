@@ -96,9 +96,10 @@ public sealed partial class MainWindow
             MinHeight = 520,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        var date = Ui.Input("JJJJ-MM-TT");
-        date.Text = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        date.MaxLength = 10;
+        var date = new CalendarField("Bewertungsdatum", allowClear: false)
+        {
+            Value = CalendarField.IsoDate(DateOnly.FromDateTime(DateTime.Today))
+        };
         var likelihood = Ui.Combo();
         likelihood.ItemsSource = LikelihoodChoices;
         var impact = Ui.Combo();
@@ -128,7 +129,7 @@ public sealed partial class MainWindow
 
         var fields = Ui.Stack(
             CompanyColumns(
-                Ui.Field("Bewertungsdatum *", date, "Datum der tatsächlichen Bewertung im Format JJJJ-MM-TT, bis einschließlich heute."),
+                Ui.Field("Bewertungsdatum *", date, "Wählen Sie das Datum der tatsächlichen Bewertung bis einschließlich heute."),
                 Ui.Field("Risikobehandlung", response,
                     "Hält die fachliche Entscheidung fest, ob das Risiko etwa reduziert oder akzeptiert werden soll.")),
             Ui.Card(Ui.Stack(
@@ -204,9 +205,7 @@ public sealed partial class MainWindow
             var committed = false;
             try
             {
-                if (!DateOnly.TryParseExact(date.Text?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                        DateTimeStyles.None, out var assessedOn))
-                    throw new ArgumentException("Bewertungsdatum im Format JJJJ-MM-TT eingeben.");
+                var assessedOn = date.Date ?? throw new ArgumentException("Wählen Sie das Bewertungsdatum.");
                 if (likelihood.SelectedItem is not RiskScaleOption beforeLikelihood ||
                     impact.SelectedItem is not RiskScaleOption beforeImpact)
                     throw new ArgumentException("Eintrittswahrscheinlichkeit und Auswirkung des Ausgangsrisikos auswählen.");

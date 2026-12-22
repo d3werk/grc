@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using D3.Grc.Core;
@@ -8,10 +9,22 @@ public sealed partial class MainWindow
     {
         var isSupplier = kind == "Supplier";
         var isRisk = kind == "Risk";
+        var isPrivacy = IsPrivacyRegister(kind);
+        var registerTitle = Pages[kind];
         var module = DesktopModules.Specs.TryGetValue(kind, out var spec)
             ? new NativeModuleForm(spec, () => { if (!_loading) UpdateFormStatus(); })
             : null;
         var list=new ListBox();var statusFilter=Ui.Combo();statusFilter.ItemsSource=new[]{"Alle Status"}.Concat(Entry.Statuses(kind)).ToArray();statusFilter.SelectedItem=_statusFilter==""?"Alle Status":_statusFilter;
+        var registerCount = Ui.Secondary("");
+        var detailTitle = Ui.Heading(registerTitle, 21);
+        var detailContext = Ui.Secondary("");
+        Button? duplicateAction = null;
+        Button? deleteAction = null;
+        if (isPrivacy)
+        {
+            AutomationProperties.SetName(list, registerTitle);
+            list.ItemTemplate = new FuncDataTemplate<Entry>((entry, _) => entry is null ? null : PrivacyListItem(entry));
+        }
         if (isSupplier)
             list.ItemTemplate = new FuncDataTemplate<Entry>((entry, _) => entry is null ? null : Ui.Stack(
                 Ui.Text(entry.Title, 14, true),
@@ -22,15 +35,48 @@ public sealed partial class MainWindow
         var sort=Ui.Combo();sort.ItemsSource=isSupplier ? new[]{"Code","Lieferantenname","Nächste Prüfung"} : new[]{"Code","Titel","Termin"};sort.SelectedIndex=0;
         var appliedStatus = (string)statusFilter.SelectedItem!;
         var appliedSort = sort.SelectedIndex;
-        void Filter(){var rows=_entries.Where(e=>e.Kind==kind&&(statusFilter.SelectedIndex==0||e.Status==(string?)statusFilter.SelectedItem));rows=sort.SelectedIndex switch{1=>rows.OrderBy(e=>e.Title),2=>rows.OrderBy(e=>e.DueDate==""?"9999":e.DueDate),_=>rows.OrderBy(e=>e.Code)};list.ItemsSource=rows.ToList();}
+        void Filter()
+        {
+            var registerRows = _entries.Where(entry => entry.Kind == kind).ToList();
+            var visible = registerRows.Where(entry => statusFilter.SelectedIndex == 0 || entry.Status == (string?)statusFilter.SelectedItem);
+            var rows = sort.SelectedIndex switch
+            {
+                1 => visible.OrderBy(entry => entry.Title),
+                2 => visible.OrderBy(entry => entry.DueDate == "" ? "9999" : entry.DueDate),
+                _ => visible.OrderBy(entry => entry.Code)
+            };
+            var sorted = rows.ToList();
+            list.ItemsSource = sorted;
+            registerCount.Text = sorted.Count == 0 ? "Keine Einträge im aktuellen Filter."
+                : $"{sorted.Count} von {registerRows.Count} im aktuellen Projektfilter";
+        }
         Filter();
-        Entry? selected=null;string? templateId=null;var code=Ui.Input("Code");var title=Ui.Input("Titel");var owner=Ui.Input("Verantwortliche Rolle / Person");var due=Ui.Input("JJJJ-MM-TT");var scope=Ui.Input("Scope");var locator=Ui.Input("Artikel / Abschnitt / konkrete Fundstelle");var body=new RichTextEditor(isSupplier ? "Interne Notizen" : "Beschreibung / Umsetzung", "Eigene Beschreibung und Ergänzungen");var reason=Ui.Input("Begründung der Änderung / Anwendbarkeitsentscheidung",true);
+        var dueLabel = kind switch
+        {
+            "AiSystem" or "BusinessProcess" => "Nächste Überprüfung",
+            "Contract" => "Interner Wiedervorlagetermin",
+            "Supplier" => "Nächste Prüfung",
+            PrivacyCases.Request or PrivacyCases.Incident => "Interne Wiedervorlage",
+            _ => "Termin"
+        };
+        var due = new CalendarField(dueLabel);
+        Entry? selected=null;string? templateId=null;var code=Ui.Input("Code");var title=Ui.Input("Titel");var owner=Ui.Input("Verantwortliche Rolle / Person");var scope=Ui.Input("Scope");var locator=Ui.Input("Artikel / Abschnitt / konkrete Fundstelle");var body=new RichTextEditor(isSupplier ? "Interne Notizen" : "Beschreibung / Umsetzung", "Eigene Beschreibung und Ergänzungen");var reason=Ui.Input("Begründung der Änderung / Anwendbarkeitsentscheidung",true);
         var source=SourceCombo();var status=Ui.Combo();status.ItemsSource=Entry.Statuses(kind);status.SelectedIndex=0;var template=Ui.Combo();var templates=await _workspace.TemplatesAsync(_topicId,kind);
         var supplier = isSupplier ? new SupplierFields() : null;
         var reviews = isSupplier ? Ui.Stack() : null;
         Button? addReview = null;
         var riskAssessments = isRisk ? Ui.Stack() : null;
         Button? assessRisk = null;
+
+        void UpdateDetailHeading()
+        {
+            detailTitle.Text = selected?.Title ?? $"{module?.Spec.Singular ?? "Eintrag"} anlegen";
+            detailContext.Text = selected is null ? "Neuer Eintrag" : PrivacyEntryMetadata(selected);
+            if (duplicateAction is not null)
+                duplicateAction.IsEnabled = selected is not null;
+            if (deleteAction is not null)
+                deleteAction.IsEnabled = selected is not null;
+        }
 
         void SetStatusChoices(string current)
         {
@@ -48,7 +94,7 @@ public sealed partial class MainWindow
                 "Erfasst Eintrittswahrscheinlichkeit, Auswirkung, Behandlung und die Gründe für diese Bewertung.", Glyph.Risk);
         void Clear()
         {
-            selected=null;templateId=null;source.ItemsSource=_sources;source.SelectedIndex=isSupplier ? -1 : 0;code.Text="";title.Text="";owner.Text="";due.Text="";scope.Text=EffectiveScope;locator.Text="";body.Content="";reason.Text="";refs.ItemsSource=null;related.ItemsSource=null;proofs.ItemsSource=null;history.ItemsSource=null;topics.Text="";
+            selected=null;templateId=null;source.ItemsSource=_sources;source.SelectedIndex=isSupplier ? -1 : 0;code.Text="";title.Text="";owner.Text="";due.Value="";scope.Text=EffectiveScope;locator.Text="";body.Content="";reason.Text="";refs.ItemsSource=null;related.ItemsSource=null;proofs.ItemsSource=null;history.ItemsSource=null;topics.Text="";
             SetStatusChoices(Entry.Statuses(kind)[0]);
             if (module is not null)
             {
@@ -60,15 +106,18 @@ public sealed partial class MainWindow
                 PresentSupplierReviews(reviews, addReview, null, []);
             if (riskAssessments is not null && assessRisk is not null)
                 PresentRiskAssessments(riskAssessments, assessRisk, null, []);
+            if (isPrivacy)
+                UpdateDetailHeading();
         }
         Clear();
         async Task LoadEntry(object? obj)
         {
-            if(obj is not Entry e){Clear();return;}selected=e;templateId=e.TemplateId;code.Text=e.Code;title.Text=e.Title;owner.Text=e.Owner;due.Text=e.DueDate;scope.Text=e.Scope;locator.Text=e.Locator;body.Content=e.Body;reason.Text="";SetStatusChoices(e.Status);
+            if(obj is not Entry e){Clear();return;}selected=e;templateId=e.TemplateId;code.Text=e.Code;title.Text=e.Title;owner.Text=e.Owner;due.Value=e.DueDate;scope.Text=e.Scope;locator.Text=e.Locator;body.Content=e.Body;reason.Text="";SetStatusChoices(e.Status);
             // Existing cross-topic records remain readable; edits require a matching concrete topic.
             source.ItemsSource=_sources.Any(s=>s.Id==e.SourceId)?_sources:_sources.Concat(_allSources.Where(s=>s.Id==e.SourceId)).DistinctBy(s=>s.Id).ToList();source.SelectedItem=((IEnumerable<Source>)source.ItemsSource!).First(s=>s.Id==e.SourceId);TemplateChoices();
             refs.ItemsSource=await _workspace.RecordSourcesAsync(e.Id);topics.Text="Themen: "+string.Join(", ",(await _workspace.RecordTopicsAsync(e.Id)).Select(t=>t.Title));
-            related.ItemsSource=_mappings.Where(m=>m.From==e.Id||m.To==e.Id).Select(m=>$"{_all.FirstOrDefault(x=>x.Id==m.From)?.Title} → {_all.FirstOrDefault(x=>x.Id==m.To)?.Title}\n{m.Type} · {m.Coverage} · {m.Reason}").ToList();
+            var links = _mappings.Where(mapping => mapping.From == e.Id || mapping.To == e.Id);
+            related.ItemsSource = isPrivacy ? links.ToList() : links.Select(m=>$"{_all.FirstOrDefault(x=>x.Id==m.From)?.Title} → {_all.FirstOrDefault(x=>x.Id==m.To)?.Title}\n{m.Type} · {m.Coverage} · {m.Reason}").ToList();
             proofs.ItemsSource=e.Kind=="Control"?(await _workspace.EvidenceAsync(e.Id)).Cast<object>().ToList():new List<object>{"Nachweise sind über zugeordnete Controls erreichbar."};history.ItemsSource=(await _workspace.JournalAsync()).Where(x=>x.Contains(e.Id,StringComparison.Ordinal)).ToList();
             templateId = e.TemplateId;
             if (module is not null)
@@ -80,6 +129,8 @@ public sealed partial class MainWindow
             }
             if (riskAssessments is not null && assessRisk is not null)
                 PresentRiskAssessments(riskAssessments, assessRisk, e, await _workspace.RiskAssessmentsAsync(e.Id));
+            if (isPrivacy)
+                UpdateDetailHeading();
         }
         SafeSelection(list, () => selected, LoadEntry);
 
@@ -101,7 +152,9 @@ public sealed partial class MainWindow
                 statusFilter.SelectedItem = nextStatus;
                 sort.SelectedIndex = nextSort;
                 Filter();
-                await LoadEntry(((IEnumerable<Entry>)list.ItemsSource!).FirstOrDefault(e => e.Id == selected?.Id));
+                var visible = (IEnumerable<Entry>)list.ItemsSource!;
+                var next = visible.FirstOrDefault(e => e.Id == selected?.Id);
+                await LoadEntry(next ?? (isPrivacy ? visible.FirstOrDefault() : null));
                 list.SelectedItem = selected;
                 AcceptFormState();
             });
@@ -178,7 +231,7 @@ public sealed partial class MainWindow
                 Code = code.Text ?? "",
                 Title = title.Text ?? "",
                 Owner = owner.Text ?? "",
-                DueDate = isSupplier ? due.Text?.Trim() ?? "" : due.Text ?? "",
+                DueDate = isSupplier ? due.Value.Trim() : due.Value,
                 Scope = scope.Text ?? "",
                 Locator = locator.Text ?? "",
                 Body = body.Content,
@@ -195,6 +248,8 @@ public sealed partial class MainWindow
                 CacheEntry(entry);
                 list.SelectedItem = selected;
                 reason.Text = "";
+                if (isPrivacy)
+                    UpdateDetailHeading();
             }
             var details = supplier?.Read();
             return await CommitFormChangeAsync(
@@ -213,7 +268,7 @@ public sealed partial class MainWindow
                 else
                     input.IsEnabled = false;
             }
-        TrackForm(() => (selected?.Id, code.Text ?? "", title.Text ?? "", owner.Text ?? "", due.Text ?? "", scope.Text ?? "",
+        TrackForm(() => (selected?.Id, code.Text ?? "", title.Text ?? "", owner.Text ?? "", due.Value, scope.Text ?? "",
                 locator.Text ?? "", body.Content, reason.Text ?? "", (source.SelectedItem as Source)?.Id, status.SelectedItem, templateId,
                 supplier?.State, module?.State),
             SaveRecord, async () =>
@@ -229,7 +284,7 @@ public sealed partial class MainWindow
             help: "Ergänzt eine Quelle am gespeicherten Eintrag. Fundstelle und fachliche Begründung werden abgefragt.");
         var addTopic=Button("Weiterem Thema zuordnen",async()=>{if(selected is null)throw new ArgumentException("Datensatz zuerst speichern.");if(!await CanLeaveFormAsync())return;var pick=await Ui.Pick(this,"Weiteres Thema",_topics.Where(t=>t.Id!=""&&t.Id!="REVIEW").Cast<object>());if(pick is not Choice t)return;var why=await Ui.Prompt(this,"Begründung");if(why is null)return;await _workspace.AddTopicAsync(selected.Id,t.Id,why);await Render();},
             help: "Macht denselben gespeicherten Eintrag in einem zusätzlichen Thema auffindbar. Die Zuordnung braucht eine Begründung.");
-        var generalFields = Ui.Stack(
+        var generalFields = isPrivacy ? Ui.Stack() : Ui.Stack(
             Ui.Notice(module is not null
                 ? "Fachdetails und fachliche Verknüpfungen in den zugehörigen Reitern pflegen."
                 : _topicId == ""
@@ -248,17 +303,22 @@ public sealed partial class MainWindow
                 _ => "Hält den aktuellen Bearbeitungsstand fest."
             });
         var ownerField = Ui.Field(isSupplier ? "Verantwortung *" : "Verantwortung", owner, "Rolle oder Person angeben, die den Eintrag fachlich betreut.");
-        var dueField = Ui.Field(kind switch
-            {
-                "AiSystem" or "BusinessProcess" => "Nächste Überprüfung",
-                "Contract" => "Interner Wiedervorlagetermin",
-                "Supplier" => "Nächste Prüfung",
-                _ => "Termin"
-            }, due, isSupplier
-                ? "Prüftermin im Format JJJJ-MM-TT. Falls eine Bewertung vorliegt, muss der Termin danach liegen."
-                : "Datum im Format JJJJ-MM-TT eingeben, zum Beispiel 2026-11-30.");
+        var dueField = Ui.Field(dueLabel, due, isSupplier
+            ? "Wählen Sie den Prüftermin im Kalender. Falls eine Bewertung vorliegt, muss der Termin danach liegen."
+            : kind is PrivacyCases.Request or PrivacyCases.Incident
+            ? "Ihre interne Wiedervorlage. Die Antwort- oder Meldefrist beruht auf den Angaben unter Fachdetails."
+            : "Wählen Sie das Datum im Kalender. Mit Leeren entfernen Sie einen gespeicherten Termin.");
         var scopeField = Ui.Field("Geltungsbereich", scope, "Bereich des Eintrags, etwa ein System, eine Einheit oder ein Prozess. Gespeicherte Bereiche erscheinen im Filter.");
-        if (supplier is not null)
+        var descriptionField = Ui.Field(isSupplier ? "Interne Notizen" : "Beschreibung / Umsetzung", body);
+        var reasonField = Ui.Field(isSupplier ? "Änderungsgrund *" : "Änderungs-/Bewertungsbegründung *", reason,
+            "Den Anlass der Änderung oder die fachlichen Gründe für die Entscheidung dokumentieren.");
+        if (isPrivacy)
+        {
+            generalFields.Children.Add(PrivacyFieldGroups.Section("Stammdaten", titleField, CompanyColumns(codeField, statusField)));
+            generalFields.Children.Add(PrivacyFieldGroups.Section("Zuständigkeit und Termin", CompanyColumns(ownerField, dueField), scopeField));
+            generalFields.Children.Add(PrivacyFieldGroups.Section("Beschreibung und Änderung", descriptionField, reasonField));
+        }
+        else if (supplier is not null)
         {
             generalFields.Children.Add(titleField);
             generalFields.Children.Add(CompanyColumns(codeField, statusField));
@@ -271,12 +331,13 @@ public sealed partial class MainWindow
         {
             generalFields.Children.AddRange([codeField, titleField, statusField, ownerField, dueField, scopeField]);
         }
-        generalFields.Children.Add(Ui.Field(isSupplier ? "Interne Notizen" : "Beschreibung / Umsetzung", body));
-        generalFields.Children.Add(Ui.Field(isSupplier ? "Änderungsgrund *" : "Änderungs-/Bewertungsbegründung *", reason,
-            "Den Anlass der Änderung oder die fachlichen Gründe für die Entscheidung dokumentieren."));
+        if (!isPrivacy)
+            generalFields.Children.AddRange([descriptionField, reasonField]);
         var general = Ui.Scroll(generalFields);
 
         var sourceFields = Ui.Stack();
+        if (isPrivacy)
+            sourceFields.Children.Add(topics);
         if (!isSupplier)
             sourceFields.Children.Add(Ui.Field("Primäre Anforderungsquelle", source, "Hauptquelle für diesen Eintrag aus dem gewählten Thema auswählen."));
         sourceFields.Children.Add(Ui.Field("Fundstelle", locator, "Die konkrete Stelle in der Hauptquelle angeben, etwa Artikel 32 Absatz 1."));
@@ -290,7 +351,27 @@ public sealed partial class MainWindow
         sourceFields.Children.Add(addSource);
         sourceFields.Children.Add(addTopic);
         var sources = Ui.Scroll(sourceFields);
-        var workflow=Ui.Stack(Ui.Text("Verknüpfungen",18,true),related,Button("Mappings öffnen",async()=>{if(!await CanLeaveFormAsync())return;_page="Mappings";await Render();}));
+        var workflow = Ui.Stack(Ui.Heading("Verknüpfungen", 18), related,
+            Button("Mappings öffnen", () => OpenMappingForAsync(selected), glyph: Glyph.Mapping));
+        if (isPrivacy)
+        {
+            related.ItemTemplate = new FuncDataTemplate<Mapping>((mapping, _) => mapping is null ? null : Ui.Stack(
+                Ui.Text($"{MappingEntryTitle(mapping.From)} → {MappingEntryTitle(mapping.To)}", 14, true),
+                Ui.Secondary(mapping.Type),
+                Ui.Text(mapping.Reason, 13)));
+            var openRelated = Button("Verknüpften Eintrag öffnen", async () =>
+            {
+                if (selected is null || related.SelectedItem is not Mapping mapping)
+                    return;
+                var otherId = mapping.From == selected.Id ? mapping.To : mapping.From;
+                if (_all.Find(entry => entry.Id == otherId) is { } other)
+                    await OpenModuleEntryAsync(other.Kind, other.Id);
+            }, glyph: Glyph.Arrow);
+            openRelated.IsEnabled = false;
+            related.SelectionChanged += (_, _) => openRelated.IsEnabled = related.SelectedItem is Mapping;
+            workflow.Children.Add(openRelated);
+        }
+        string MappingEntryTitle(string id) => _all.Find(entry => entry.Id == id) is { } entry ? EntryLabel(entry) : id;
         if (module is not null)
             workflow.Children.Insert(1, Button("Bezug anlegen", () => AddModuleRelationAsync(selected), glyph: Glyph.Mapping));
         if (kind == "Control")
@@ -349,7 +430,8 @@ public sealed partial class MainWindow
         tabItems.Add(Ui.Tab("Quellen", sources));
         tabItems.Add(Ui.Tab("Bezüge", Ui.Scroll(workflow), "Zeigt gespeicherte Zuordnungen und verfügbare Prüfschritte."));
         if (!isSupplier && !isRisk)
-            tabItems.Add(Ui.Tab("Evidence", proofs, "Dateinachweise gehören zu Controls. Bei anderen Einträgen die verknüpften Controls prüfen."));
+            tabItems.Add(Ui.Tab(isPrivacy ? "Nachweise" : "Evidence", proofs,
+                "Dateinachweise gehören zu Controls. Bei anderen Einträgen die verknüpften Controls prüfen."));
         tabItems.Add(Ui.Tab("Historie", history, "Zeigt protokollierte Aktivitäten zu diesem Eintrag."));
         var tabs = new TabControl { ItemsSource = tabItems };
         var save=Button("Änderungen speichern",SaveEditorButtonAsync,true, "Speichert den Eintrag mit der angegebenen Begründung im Projekt.");
@@ -358,18 +440,27 @@ public sealed partial class MainWindow
         {
             if (!await ConfirmDiscardFormAsync())
                 return;
-            await LoadEntry(selected);
+            await LoadEntry(selected ?? (isPrivacy ? ((IEnumerable<Entry>)list.ItemsSource!).FirstOrDefault() : null));
+            list.SelectedItem = selected;
             AcceptFormState();
         }, help: "Kehrt nach Bestätigung zur gespeicherten Fassung zurück.");
         var duplicate=Button("Duplizieren",async()=>{if(selected is null)return;if(!await CanLeaveFormAsync())return;await LoadEntry(selected);selected=null;list.SelectedItem=null;code.Text=(code.Text??"")+"-KOPIE";SetStatusChoices(Entry.Statuses(kind)[0]);
-            if (reviews is not null && addReview is not null){due.Text="";PresentSupplierReviews(reviews,addReview,null,[]);}
+            if (reviews is not null && addReview is not null){due.Value="";PresentSupplierReviews(reviews,addReview,null,[]);}
             if (riskAssessments is not null && assessRisk is not null)
                 PresentRiskAssessments(riskAssessments, assessRisk, null, []);
+            if (isPrivacy)
+                UpdateDetailHeading();
             UpdateFormStatus();},
             help: "Übernimmt die Formularwerte als Entwurf für einen neuen Eintrag. Erst Speichern legt die Kopie an.");
         duplicate.IsEnabled = !supplierOverview;
         var delete=Button("Löschen",async()=>{if(selected is null)return;if(!await CanLeaveFormAsync())return;var why=await Ui.Prompt(this,"Löschbegründung (verknüpfte Datensätze bleiben geschützt)");if(why is null)return;await _workspace.DeleteAsync(selected.Id,why);await Render();},
             help: "Löscht den ausgewählten Eintrag nach Eingabe einer Begründung. Verknüpfte Einträge sind vor dem Löschen geschützt.");
+        if (isPrivacy)
+        {
+            duplicateAction = duplicate;
+            deleteAction = delete;
+            UpdateDetailHeading();
+        }
         var create = Button(isSupplier ? "Lieferant anlegen" : module is not null ? $"{module.Spec.Singular} anlegen" : "Neuer Eintrag", async () =>
         {
             if (!await CanLeaveFormAsync())
@@ -383,19 +474,24 @@ public sealed partial class MainWindow
                 await Render();
                 return;
             }
+            BeginEntry();
+        });
+        void BeginEntry()
+        {
             Clear();
             list.SelectedItem = null;
             AcceptFormState();
-            if (isSupplier || isRisk)
+            if (isSupplier || isRisk || isPrivacy)
             {
                 tabs.SelectedIndex = 0;
-                title.Focus();
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => title.Focus());
             }
-        });
+        }
+        var visibleRecords = (IEnumerable<Entry>)list.ItemsSource!;
         if (_requestedModuleEntryId is { } requestedId)
         {
             _requestedModuleEntryId = null;
-            var requested = ((IEnumerable<Entry>)list.ItemsSource!).FirstOrDefault(entry => entry.Id == requestedId);
+            var requested = visibleRecords.FirstOrDefault(entry => entry.Id == requestedId);
             if (requested is not null)
             {
                 await LoadEntry(requested);
@@ -405,6 +501,17 @@ public sealed partial class MainWindow
                 AcceptFormState();
             }
         }
+        if (_requestedModuleCreate)
+        {
+            _requestedModuleCreate = false;
+            BeginEntry();
+        }
+        else if (isPrivacy && selected is null && visibleRecords.FirstOrDefault() is { } first)
+        {
+            await LoadEntry(first);
+            list.SelectedItem = selected;
+            AcceptFormState();
+        }
         if (riskTab is not null && _riskToFocus is { } requestedRiskId &&
             ((IEnumerable<Entry>)list.ItemsSource!).FirstOrDefault(e => e.Id == requestedRiskId) is { } requestedRisk)
         {
@@ -413,6 +520,13 @@ public sealed partial class MainWindow
             tabs.SelectedItem = riskTab;
             AcceptFormState();
             _riskToFocus = null;
+        }
+        if (isPrivacy && module is not null)
+        {
+            var registerHeader = Ui.Stack(Ui.Heading(registerTitle, 21), Ui.Secondary(module.Spec.Description), create,
+                CompanyColumns(Ui.Field("Status", statusFilter), Ui.Field("Sortierung", sort)), registerCount);
+            var detailHeader = Ui.Stack(detailTitle, detailContext);
+            return PrivacyRegisterLayout(kind, registerHeader, list, detailHeader, tabs, Ui.Row(save, cancel, duplicate, delete));
         }
         return Ui.Split(Ui.Card(Ui.Fill(Ui.Stack(Ui.Row(create),
             Ui.Field("Listenstatus", statusFilter, "Filtert nur diese Liste. Der Export richtet sich nach den globalen Filtern."),

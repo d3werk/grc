@@ -1,5 +1,24 @@
-.privacy-navigation { column-gap: .35rem; }
-.privacy-navigation button { font-size: .86rem; padding-inline: .65rem; }
+.privacy-navigation { display: grid; justify-items: start; gap: .55rem; margin-bottom: 1.1rem; }
+.privacy-navigation button { min-width: 0; font-size: .86rem; padding-inline: .62rem; text-align: left; }
+.privacy-navigation button[aria-current="page"] { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent); }
+.privacy-nav-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: .55rem;
+  width: 100%;
+}
+.privacy-nav-group {
+  display: grid;
+  align-content: start;
+  gap: .42rem;
+  padding: .6rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--nav);
+}
+.privacy-nav-group h2 { margin: 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
+.privacy-nav-links { display: flex; flex-wrap: wrap; gap: .33rem; }
+.privacy-nav-links button { min-height: 2rem; overflow-wrap: anywhere; }
 .privacy-hero {
   min-height: 150px;
   background: linear-gradient(110deg, #eaf3e9, var(--surface) 56%, #e8f4f8);

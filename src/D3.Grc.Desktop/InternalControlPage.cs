@@ -206,7 +206,10 @@ public sealed partial class MainWindow
 
     private Task<bool> ShowIksCheckAsync(Entry control, IEnumerable<Proof> proofs)
     {
-        var date = new DatePicker { SelectedDate = DateTimeOffset.Now, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+        var date = new CalendarField("Prüfdatum", allowClear: false)
+        {
+            Value = CalendarField.IsoDate(DateOnly.FromDateTime(DateTime.Today))
+        };
         var reviewer = Ui.Input("Name oder verantwortliche Rolle");
         reviewer.MaxLength = 240;
         var type = IksCombo(IksCheckTypes);
@@ -227,7 +230,7 @@ public sealed partial class MainWindow
                 "Für eine bestätigte Durchführung und einen bestätigten unabhängigen Test muss ein am Prüftag gültiger Nachweis ausgewählt sein."),
             Ui.Field("Korrekturmaßnahme", measure));
         return IksEditDialogAsync("Kontrollprüfung erfassen", control, fields, reviewer, () => _workspace.RecordIksCheckAsync(control.Id,
-            new IksCheckInput(date.SelectedDate is { } selected ? DateOnly.FromDateTime(selected.Date) : DateOnly.MinValue,
+            new IksCheckInput(date.Date ?? throw new ArgumentException("Wählen Sie das Prüfdatum."),
                 reviewer.Text ?? "", IksValue<IksCheckType>(type, "Prüfart auswählen."), IksValue<IksCheckOutcome>(outcome, "Ergebnis auswählen."),
                 method.Text ?? "", notes.Text ?? "", (evidence.SelectedItem as Proof)?.Id, (measure.SelectedItem as Entry)?.Id)));
     }

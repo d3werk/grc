@@ -15,8 +15,15 @@ internal sealed class NativeModuleForm
     {
         Spec = spec;
         var fields = Ui.Stack(Ui.Heading(spec.Title, 18), Ui.Secondary(spec.Description));
+        var groups = PrivacyFieldGroups.For(spec.Kind);
+        var section = fields;
         foreach (var field in spec.Fields)
         {
+            if (groups?.TryGetValue(field.Key, out var heading) == true)
+            {
+                section = Ui.Stack(Ui.Heading(heading, 16, 3));
+                fields.Children.Add(PrivacyFieldGroups.Section(section));
+            }
             Control input;
             if (field.Type == "select")
             {
@@ -31,16 +38,18 @@ internal sealed class NativeModuleForm
                 steps.ValueChanged += (_, _) => changed();
                 input = steps;
             }
+            else if (field.Type is "date" or "datetime")
+            {
+                input = new CalendarField(field.Label, withTime: field.Type == "datetime");
+            }
             else
             {
-                var text = Ui.Input(field.Type switch
-                    { "date" => "JJJJ-MM-TT", "datetime" => "JJJJ-MM-TTThh:mm+hh:mm", "number" => "Zahl", _ => "" },
-                    field.Type == "long");
+                var text = Ui.Input(field.Type == "number" ? "Zahl" : "", field.Type == "long");
                 text.MaxLength = field.Type == "number" ? 30 : 5000;
                 input = text;
             }
             _inputs.Add(field.Key, input);
-            fields.Children.Add(Ui.Field(field.Label, input));
+            section.Children.Add(Ui.Field(field.Label, input));
         }
         Content = Ui.Scroll(fields);
     }
@@ -55,6 +64,7 @@ internal sealed class NativeModuleForm
                 case TextBox text: text.Text = value; break;
                 case ComboBox options: options.SelectedItem = value.Length == 0 ? "Keine Angabe" : value; break;
                 case ProcessStepsEditor steps: steps.Value = value; break;
+                case CalendarField date: date.Value = value; break;
             }
         }
     }
@@ -64,6 +74,7 @@ internal sealed class NativeModuleForm
         TextBox text => text.Text ?? "",
         ComboBox { SelectedIndex: > 0, SelectedItem: string option } => option,
         ProcessStepsEditor steps => steps.Value,
+        CalendarField date => date.Value,
         _ => ""
     }, StringComparer.Ordinal);
 
@@ -73,8 +84,9 @@ internal sealed class NativeModuleForm
 public sealed partial class MainWindow
 {
     private string? _requestedModuleEntryId;
+    private bool _requestedModuleCreate;
 
-    private async Task OpenModuleEntryAsync(string kind, string? id = null)
+    private async Task OpenModuleEntryAsync(string kind, string? id = null, bool create = false)
     {
         if (!await CanLeaveFormAsync())
             return;
@@ -96,31 +108,9 @@ public sealed partial class MainWindow
             _topicId = spec.Topic;
         }
         _requestedModuleEntryId = id;
+        _requestedModuleCreate = create;
         _statusFilter = "";
         _page = kind;
         await Render();
-    }
-
-    private async Task AddModuleRelationAsync(Entry? entry)
-    {
-        if (entry is null)
-            throw new ArgumentException("Bitte zuerst einen gespeicherten Eintrag auswählen.");
-        if (!await CanLeaveFormAsync())
-            return;
-        var types = Workspace.LinkTypes.Where(pair => pair.Value.From == entry.Kind)
-            .Select(pair => new Choice(pair.Key, pair.Key)).Cast<object>();
-        if (await Ui.Pick(this, "Fachlichen Bezug auswählen", types) is not Choice type)
-            return;
-        var options = _all.Where(item => item.Kind == Workspace.LinkTypes[type.Id].To && item.Id != entry.Id &&
-            (type.Id != ProcessModule.ParentType || item.Scope == entry.Scope)).Cast<object>().ToArray();
-        if (options.Length == 0)
-            throw new ArgumentException("Für diese Verknüpfungsart ist noch kein passender Zieleintrag vorhanden.");
-        if (await Ui.Pick(this, "Eintrag verknüpfen", options) is not Entry target)
-            return;
-        var relationReason = await Ui.Prompt(this, "Fachliche Begründung für den Bezug");
-        if (relationReason is null)
-            return;
-        await _workspace.LinkAsync(entry.Id, target.Id, type.Id, entry.SourceId, "Unterstützend", entry.Scope, relationReason);
-        await OpenModuleEntryAsync(entry.Kind, entry.Id);
     }
 }
