@@ -7,7 +7,6 @@ public static partial class ExcelExport
 {
     public static string Html(string title, IReadOnlyList<ExportSheet> sheets)
     {
-        ValidateSheets(sheets);
         var context = ReportContext.From(sheets);
         var privacy = sheets.Any(sheet => sheet.Name == "VVT Exportkontext");
         var heading = privacy ? "Verzeichnis der Verarbeitungstätigkeiten" : "GRC-Bericht";
